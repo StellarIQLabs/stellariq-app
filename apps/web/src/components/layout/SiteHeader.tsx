@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Badge } from '@stellariq/ui';
 import { getWebEnv } from '@/lib/env';
-import { WalletButton } from '@/components/swap/WalletButton';
+import { WalletButton } from '@/components/wallet/WalletButton';
 
 export function SiteHeader({ onMenuClick }: { onMenuClick: () => void }) {
   const { stellarNetwork } = getWebEnv();
