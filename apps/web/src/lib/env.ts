@@ -9,8 +9,6 @@ export interface WebEnv {
   horizonUrl: string;
   /** Soroban RPC endpoint used to submit wallet-signed transactions. */
   sorobanRpcUrl: string;
-  /** Swap-router contract id. Undefined until the contract is deployed. */
-  swapRouterId?: string;
   /** StellarIQ Give donations contract id (testnet deployment by default). */
   donationsContractId: string;
 }
@@ -25,10 +23,6 @@ function required(name: string, raw: string | undefined, fallback?: string): str
   return value;
 }
 
-function optional(raw: string | undefined): string | undefined {
-  return raw === undefined || raw === '' ? undefined : raw;
-}
-
 let cached: WebEnv | null = null;
 
 export function getWebEnv(): WebEnv {
@@ -36,7 +30,6 @@ export function getWebEnv(): WebEnv {
   // (process.env.NEXT_PUBLIC_X) so Next.js can inline it into the browser
   // bundle at build time. Dynamic access (process.env[name]) is NOT inlined
   // and silently falls back - which shipped localhost URLs to production.
-  const swapRouterId = optional(process.env.NEXT_PUBLIC_SWAP_ROUTER_ID);
   cached ??= {
     apiBaseUrl: required(
       'NEXT_PUBLIC_API_BASE_URL',
@@ -64,7 +57,6 @@ export function getWebEnv(): WebEnv {
       process.env.NEXT_PUBLIC_DONATIONS_CONTRACT_ID,
       'CBCHKIDRFJ4KO2DGJEP75NJPYN65YVD6QOVVHC5IU7PRTHGHW75OF2KX',
     ),
-    ...(swapRouterId !== undefined ? { swapRouterId } : {}),
   };
   return cached;
 }
