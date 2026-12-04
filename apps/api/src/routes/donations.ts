@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import type { DataSource } from '../data/source.js';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
 import { getDonationsReader } from '../services/donations.js';
 
@@ -17,7 +16,7 @@ const recentQuery = z.object({
  * donations contract on Soroban, so the API never becomes a second source of
  * truth for where donations went.
  */
-export async function donationRoutes(app: FastifyInstance, _source: DataSource): Promise<void> {
+export async function donationRoutes(app: FastifyInstance): Promise<void> {
   const unavailable = (err: unknown, reply: Parameters<typeof sendError>[0]): void => {
     app.log.error(err, 'donations contract read failed');
     sendError(
