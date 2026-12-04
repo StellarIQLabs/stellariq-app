@@ -18,8 +18,6 @@ services:
         value: '0.0.0.0'
       - key: API_KEY_SALT
         generateValue: true # Render generates a strong random value
-      - key: DATA_API_URL
-        value: 'https://stellariq-data-api.onrender.com' # live data service; app falls back to built-in data if it is unreachable
       - key: DONATIONS_CONTRACT_ID
         value: 'CBCHKIDRFJ4KO2DGJEP75NJPYN65YVD6QOVVHC5IU7PRTHGHW75OF2KX' # StellarIQ Give donations contract (testnet)
       - key: SOROBAN_RPC_URL
