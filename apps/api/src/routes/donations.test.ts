@@ -1,7 +1,6 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildApp } from '../app.js';
-import { MockDataSource } from '../data/mock.js';
 import type { ApiEnv } from '../env.js';
 import {
   decimalToStroops,
@@ -17,7 +16,6 @@ const ENV: ApiEnv = {
   host: '127.0.0.1',
   port: 4000,
   logLevel: 'silent',
-  dataApiUrl: null,
   apiKeySalt: 'test-salt',
   adminToken: null,
   seedDevKeys: false,
@@ -98,7 +96,7 @@ describe('donation routes', () => {
 
   it('lists, fetches and 404s campaigns', async () => {
     setDonationsReader(new FakeReader());
-    const app = await buildApp({ env: ENV, source: new MockDataSource() });
+    const app = await buildApp({ env: ENV });
     const list = await app.inject({ method: 'GET', url: '/v1/campaigns' });
     assert.equal(list.statusCode, 200);
     assert.equal((list.json() as { total: number }).total, 1);
@@ -110,7 +108,7 @@ describe('donation routes', () => {
 
   it('serves receipts, recent donations and stats', async () => {
     setDonationsReader(new FakeReader());
-    const app = await buildApp({ env: ENV, source: new MockDataSource() });
+    const app = await buildApp({ env: ENV });
     assert.equal((await app.inject({ method: 'GET', url: '/v1/receipts/1' })).statusCode, 200);
     assert.equal((await app.inject({ method: 'GET', url: '/v1/receipts/2' })).statusCode, 404);
     const recent = await app.inject({ method: 'GET', url: '/v1/campaigns/1/donations?limit=5' });
@@ -122,7 +120,7 @@ describe('donation routes', () => {
 
   it('returns 503 when the network is unreachable', async () => {
     setDonationsReader(new FakeReader(true));
-    const app = await buildApp({ env: ENV, source: new MockDataSource() });
+    const app = await buildApp({ env: ENV });
     assert.equal((await app.inject({ method: 'GET', url: '/v1/campaigns' })).statusCode, 503);
     await app.close();
   });
