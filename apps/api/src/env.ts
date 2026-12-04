@@ -3,7 +3,6 @@ export interface ApiEnv {
   host: string;
   port: number;
   logLevel: string;
-  dataApiUrl: string | null;
   apiKeySalt: string;
   /** Guards POST /v1/keys. Absent means issuance is disabled. */
   adminToken: string | null;
@@ -32,7 +31,6 @@ export function loadEnv(): ApiEnv {
     host: process.env['API_HOST'] ?? '0.0.0.0',
     port: numberOr('API_PORT', 4000),
     logLevel: process.env['LOG_LEVEL'] ?? 'info',
-    dataApiUrl: process.env['DATA_API_URL'] ?? null,
     apiKeySalt: process.env['API_KEY_SALT'] ?? 'dev-salt-change-in-production',
     adminToken: process.env['ADMIN_TOKEN'] ?? null,
     seedDevKeys: process.env['SEED_DEV_KEYS'] === 'true',
