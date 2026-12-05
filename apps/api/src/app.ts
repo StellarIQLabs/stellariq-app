@@ -1,7 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import type { ApiEnv } from './env.js';
-import type { DataSource } from './data/source.js';
 import { registerRoutes } from './routes/index.js';
 import { registerWsGateway } from './ws/gateway.js';
 import { registerAuth } from './auth/middleware.js';
@@ -14,11 +13,10 @@ import { sendError } from './errors.js';
 
 export interface BuildAppOptions {
   env: ApiEnv;
-  source: DataSource;
 }
 
-/** Fastify application factory (injectable source keeps routes testable). */
-export async function buildApp({ env, source }: BuildAppOptions): Promise<FastifyInstance> {
+/** Fastify application factory. Tests swap the donations reader through setDonationsReader. */
+export async function buildApp({ env }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: MAX_BODY_BYTES });
 
   await app.register(cors, { origin: true });
@@ -36,11 +34,11 @@ export async function buildApp({ env, source }: BuildAppOptions): Promise<Fastif
   });
 
   app.setNotFoundHandler((_request, reply) => {
-    sendError(reply, 404, 'Not Found', 'Unknown endpoint. See /docs in the OpenAPI task.');
+    sendError(reply, 404, 'Not Found', 'Unknown endpoint. See /docs for the API reference.');
   });
 
-  await registerRoutes(app, source);
-  await registerWsGateway(app, source);
+  await registerRoutes(app);
+  await registerWsGateway(app);
 
   const persistence = env.keyStorePath ? new FileKeyPersistence(env.keyStorePath) : undefined;
   const keys = new KeyStore(env.apiKeySalt, persistence);

@@ -4,11 +4,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const SECTION_LABELS: Record<string, string> = {
-  markets: 'Markets',
-  assets: 'Assets',
-  pools: 'Pools',
-  swap: 'Swap',
-  overview: 'Overview',
   campaigns: 'Campaigns',
   receipts: 'Receipts',
 };

@@ -53,12 +53,6 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.2.1
         version: 17.2.1
-      '@stellariq/schemas':
-        specifier: workspace:^
-        version: link:../../packages/schemas
-      '@stellariq/types':
-        specifier: workspace:^
-        version: link:../../packages/types
       dotenv:
         specifier: 16.6.1
         version: 16.6.1
@@ -108,24 +102,12 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.2.1
         version: 17.2.1
-      '@stellariq/schemas':
-        specifier: workspace:^
-        version: link:../../packages/schemas
-      '@stellariq/sdk':
-        specifier: workspace:^
-        version: link:../../packages/sdk
-      '@stellariq/types':
-        specifier: workspace:^
-        version: link:../../packages/types
       '@stellariq/ui':
         specifier: workspace:^
         version: link:../../packages/ui
       clsx:
         specifier: 2.1.1
         version: 2.1.1
-      lightweight-charts:
-        specifier: 5.0.8
-        version: 5.0.8
       next:
         specifier: 14.2.35
         version: 14.2.35(@babel/core@7.29.7)(@playwright/test@1.55.1)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -182,8 +164,6 @@ importers:
         specifier: 3.2.4
         version: 3.2.4(@types/node@22.20.2)(jsdom@26.1.0(bufferutil@4.1.0)(utf-8-validate@6.0.6))
 
-  contracts: {}
-
   packages/schemas:
     dependencies:
       zod:
@@ -204,17 +184,7 @@ importers:
         version: 3.6.2
 
   packages/sdk:
-    dependencies:
-      '@stellariq/types':
-        specifier: workspace:^
-        version: link:../types
-      ws:
-        specifier: 8.18.3
-        version: 8.18.3(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     devDependencies:
-      '@types/ws':
-        specifier: 8.18.1
-        version: 8.18.1
       '@typescript-eslint/eslint-plugin':
         specifier: 8.46.2
         version: 8.46.2(@typescript-eslint/parser@8.46.2(eslint@8.57.1)(typescript@5.9.3))(eslint@8.57.1)(typescript@5.9.3)
@@ -2920,9 +2890,6 @@ packages:
     resolution: {integrity: sha512-GipyPsXO1anza0AOZdy69Im7hGFCNB7Y/NGjDlZGJ3GJJLtwNSb2vrzYrTYJRrRloVx7pl+bhUaTB8yiccPvFQ==}
     engines: {node: '> 0.1.90'}
 
-  fancy-canvas@2.1.0:
-    resolution: {integrity: sha512-nifxXJ95JNLFR2NgRV4/MxVP45G9909wJTEKz5fg/TZS20JJZA6hfgRVh/bC9bwl2zBtBNcYPjiBE4njQHVBwQ==}
-
   fast-decode-uri-component@1.0.1:
     resolution: {integrity: sha512-WKgKWg5eUxvRZGwW8FvfbaH7AXSh2cL+3j5fMGzUMCxWBJ3dV3a7Wz8y2f/uQ0e3B6WmodD3oS54jTQ9HVTIIg==}
 
@@ -3425,9 +3392,6 @@ packages:
 
   light-my-request@6.6.0:
     resolution: {integrity: sha512-CHYbu8RtboSIoVsHZ6Ye4cj4Aw/yg2oAFimlF7mNvfDV192LR7nDiKtSIfCuLT7KokPSTn/9kfVLm5OGN0A28A==}
-
-  lightweight-charts@5.0.8:
-    resolution: {integrity: sha512-dNBK5TlNcG78RUnxYRAZP4XpY5bkp3EE0PPjFFPkdIZ8RvnvL2JLgTb1BLh40trHhgJl51b1bCz8678GpnKvIw==}
 
   lilconfig@3.1.3:
     resolution: {integrity: sha512-/vlFKAoH5Cgt3Ie+JLhRbwOsCQePABiU3tJ1egGvyQ+33R/vcwM2Zl2QR/LzjsBeItPt3oSVXapn+m4nQDvpzw==}
@@ -8374,8 +8338,6 @@ snapshots:
 
   eyes@0.1.8: {}
 
-  fancy-canvas@2.1.0: {}
-
   fast-decode-uri-component@1.0.1: {}
 
   fast-deep-equal@3.1.3: {}
@@ -8925,10 +8887,6 @@ snapshots:
       cookie: 1.1.1
       process-warning: 4.0.1
       set-cookie-parser: 2.7.2
-
-  lightweight-charts@5.0.8:
-    dependencies:
-      fancy-canvas: 2.1.0
 
   lilconfig@3.1.3: {}
 

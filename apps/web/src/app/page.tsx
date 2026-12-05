@@ -29,7 +29,7 @@ export default function GivePage() {
         <Step
           n={1}
           title="Pick a campaign"
-          body="Each campaign has a goal, a deadline and a verified charity wallet."
+          body="Each campaign has a goal, a deadline and the charity wallet that receives donations."
         />
         <Step
           n={2}

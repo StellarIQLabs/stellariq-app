@@ -1,18 +1,3 @@
-import type {
-  AggregatedMarket,
-  Asset,
-  AssetWithMarket,
-  Market,
-  OhlcvCandle,
-  Pool,
-  Price,
-  Protocol,
-  Quote,
-  RoutesResponse,
-  Swap,
-  Timeframe,
-} from '@stellariq/types';
-
 /** Typed SDK error carrying the API envelope and retry advice. */
 export class StellarIQError extends Error {
   readonly status: number;
@@ -48,17 +33,6 @@ export interface Paged<T> {
   total: number;
 }
 
-export interface SeriesPoint {
-  timestamp: number;
-  value: number;
-}
-
-export interface Series {
-  metric: 'volume' | 'liquidity';
-  timeframe: string;
-  points: SeriesPoint[];
-}
-
 const DEFAULT_TIMEOUT_MS = 10000;
 const DEFAULT_RETRIES = 2;
 
@@ -81,9 +55,9 @@ function retryAfterMs(header: string | null, attempt: number): number {
 }
 
 /**
- * Typed REST client for the StellarIQ API (PRD §17, §27 SDK): every endpoint
- * wrapped with timeouts, retries on 429/5xx honoring `Retry-After`, and
- * typed errors - so wallets and bots consume market data in a few lines.
+ * Typed REST client for the StellarIQ Give API: requests get timeouts,
+ * retries on 429/5xx that honour `Retry-After`, and typed errors. Campaign
+ * and donation methods are tracked in issue #9.
  */
 export class StellarIQClient {
   private readonly baseUrl: string;
@@ -155,97 +129,8 @@ export class StellarIQClient {
     return this.request('/health');
   }
 
-  ready(): Promise<{ status: string; version: string; checks: { data: string; assets: number } }> {
+  ready(): Promise<{ status: string; version: string; checks: { contract: string } }> {
     return this.request('/ready');
-  }
-
-  listAssets(
-    options?: { search?: string; verified?: boolean } & PageOptions,
-  ): Promise<Paged<Asset>> {
-    return this.request('/v1/assets', {
-      search: options?.search,
-      verified: options?.verified,
-      page: options?.page,
-      limit: options?.limit,
-    });
-  }
-
-  getAsset(asset: string): Promise<AssetWithMarket> {
-    return this.request(`/v1/assets/${encodeURIComponent(asset)}`);
-  }
-
-  getPrice(asset: string): Promise<Price> {
-    return this.request(`/v1/prices/${encodeURIComponent(asset)}`);
-  }
-
-  getPriceHistory(asset: string, timeframe?: Timeframe): Promise<OhlcvCandle[]> {
-    return this.request(`/v1/prices/${encodeURIComponent(asset)}/history`, { timeframe });
-  }
-
-  listMarkets(
-    options?: { protocol?: Protocol; sort?: 'volume' | 'liquidity' | 'change' } & PageOptions,
-  ): Promise<Paged<Market>> {
-    return this.request('/v1/markets', {
-      protocol: options?.protocol,
-      sort: options?.sort,
-      page: options?.page,
-      limit: options?.limit,
-    });
-  }
-
-  getMarket(pair: string): Promise<AggregatedMarket> {
-    return this.request(`/v1/markets/${encodeURIComponent(pair)}`);
-  }
-
-  listPools(
-    options?: { protocol?: Protocol; sort?: 'tvl' | 'volume' } & PageOptions,
-  ): Promise<Paged<Pool>> {
-    return this.request('/v1/pools', {
-      protocol: options?.protocol,
-      sort: options?.sort,
-      page: options?.page,
-      limit: options?.limit,
-    });
-  }
-
-  getPool(pool: string): Promise<Pool> {
-    return this.request(`/v1/pools/${encodeURIComponent(pool)}`);
-  }
-
-  listSwaps(
-    options?: { asset?: string; pool?: string; protocol?: Protocol } & PageOptions,
-  ): Promise<Paged<Swap>> {
-    return this.request('/v1/swaps', {
-      asset: options?.asset,
-      pool: options?.pool,
-      protocol: options?.protocol,
-      page: options?.page,
-      limit: options?.limit,
-    });
-  }
-
-  recentSwaps(options?: { asset?: string; protocol?: Protocol; limit?: number }): Promise<Swap[]> {
-    return this.request('/v1/swaps/recent', {
-      asset: options?.asset,
-      protocol: options?.protocol,
-      limit: options?.limit,
-    });
-  }
-
-  getQuote(from: string, to: string, amount: number): Promise<Quote> {
-    return this.request('/v1/quote', { from, to, amount });
-  }
-
-  getRoutes(from: string, to: string, amount: number): Promise<RoutesResponse> {
-    return this.request('/v1/routes', { from, to, amount });
-  }
-
-  getVolume(timeframe?: Timeframe): Promise<Series> {
-    return this.request('/v1/analytics/volume', { timeframe });
-  }
-
-  getLiquidity(asset?: string, timeframe?: Timeframe): Promise<Series> {
-    return this.request('/v1/analytics/liquidity', { asset, timeframe });
   }
 }
 

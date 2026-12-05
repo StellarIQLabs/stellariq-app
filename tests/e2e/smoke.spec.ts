@@ -7,28 +7,17 @@ test('home shows StellarIQ Give campaigns', async ({ page }) => {
   await expect(page.getByText('Raised on-chain')).toBeVisible();
 });
 
-test('overview loads DeFi totals and sections', async ({ page }) => {
-  await page.goto('/overview');
-  await expect(page.getByRole('heading', { name: 'Stellar DeFi Overview' })).toBeVisible();
-  await expect(page.getByText('Top markets')).toBeVisible();
-  await expect(page.getByText('Top pools')).toBeVisible();
-  await expect(page.getByText('Large swaps')).toBeVisible();
-  await expect(page.getByText('XLM/USDC').first()).toBeVisible();
-});
-
-test('primary navigation reaches markets, pools, assets and swap', async ({ page }) => {
+test('primary navigation only offers campaigns', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Markets', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Markets', exact: true })).toBeVisible();
-  await expect(page.getByText('XLM/USDC').first()).toBeVisible();
-
-  await page.getByRole('link', { name: 'Swap', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Swap', exact: true })).toBeVisible();
-  await expect(page.getByLabel('From')).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Primary' }).first();
+  await expect(nav.getByRole('link', { name: 'Campaigns', exact: true })).toBeVisible();
+  for (const removed of ['Overview', 'Markets', 'Assets', 'Pools', 'Swap']) {
+    await expect(nav.getByRole('link', { name: removed, exact: true })).toHaveCount(0);
+  }
 });
 
-test('swap form validates input before quoting', async ({ page }) => {
-  await page.goto('/swap');
-  await page.getByLabel('Amount').fill('-5');
-  await expect(page.getByText('Amount must be a number.')).toBeVisible();
+test('removed swap pages are not found', async ({ page }) => {
+  const response = await page.goto('/swap');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('link', { name: 'Back to campaigns' })).toBeVisible();
 });

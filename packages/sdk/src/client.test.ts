@@ -12,7 +12,7 @@ function jsonResponse(payload: unknown, status = 200, retryAfter?: string): Resp
 }
 
 describe('StellarIQClient', () => {
-  it('builds urls, sends the api key and parses pages', async () => {
+  it('builds urls and sends the api key', async () => {
     const seen: string[] = [];
     const headers: Record<string, string>[] = [];
     const client = new StellarIQClient({
@@ -22,13 +22,12 @@ describe('StellarIQClient', () => {
       fetchImpl: (async (url: string, init?: { headers?: Record<string, string> }) => {
         seen.push(url);
         headers.push(init?.headers ?? {});
-        return jsonResponse({ data: [{ id: 'XLM/USDC' }], page: 1, limit: 2, total: 6 });
+        return jsonResponse({ status: 'ready', version: '0.1.0', checks: { contract: 'ok' } });
       }) as typeof fetch,
     });
-    const page = await client.listMarkets({ limit: 2 });
-    assert.equal(page.total, 6);
-    assert.ok(seen[0]?.includes('/v1/markets?'));
-    assert.ok(seen[0]?.includes('limit=2'));
+    const ready = await client.ready();
+    assert.equal(ready.checks.contract, 'ok');
+    assert.equal(seen[0], 'http://api.test/ready');
     assert.equal(headers[0]?.['x-api-key'], 'siq_test');
   });
 
@@ -55,11 +54,11 @@ describe('StellarIQClient', () => {
       maxRetries: 0,
       fetchImpl: (async () =>
         jsonResponse(
-          { error: 'Not Found', message: 'Unknown asset "NOPE".', statusCode: 404 },
+          { error: 'Not Found', message: 'Unknown endpoint.', statusCode: 404 },
           404,
         )) as typeof fetch,
     });
-    await assert.rejects(client.getAsset('NOPE'), (err: unknown) => {
+    await assert.rejects(client.health(), (err: unknown) => {
       assert.ok(err instanceof StellarIQError);
       assert.equal(err.status, 404);
       assert.equal(err.code, 'Not Found');

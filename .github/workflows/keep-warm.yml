@@ -1,10 +1,7 @@
 name: keep-warm
 
-# Pings the free-tier Render services so a reviewer never hits a cold start.
+# Pings the free-tier Render API so a visitor rarely hits a cold start.
 # Render sleeps a free service after ~15 min idle, so we ping every ~12 min.
-# The data API URL is read from the repo variable DATA_API_URL once it is
-# deployed (Settings -> Secrets and variables -> Actions -> Variables); the
-# step skips cleanly while it is unset.
 
 on:
   schedule:
@@ -15,10 +12,9 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Warm the API and data services
+      - name: Warm the API
         env:
           API_URL: https://stellariq-api-p1hz.onrender.com
-          DATA_API_URL: ${{ vars.DATA_API_URL }}
         run: |
           warm() {
             local base="$1"
@@ -27,5 +23,4 @@ jobs:
             echo "$2 $base/health -> $code"
           }
           warm "$API_URL" "api"
-          warm "$DATA_API_URL" "data"
           echo "done"
