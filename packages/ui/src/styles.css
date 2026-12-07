@@ -3,23 +3,23 @@
 @tailwind utilities;
 
 :root {
-  --siq-background: #060a13;
-  --siq-surface: #0d1420;
-  --siq-surface-raised: #141d2e;
-  --siq-border: #232f45;
-  --siq-text: #e9eef7;
-  --siq-text-muted: #7f8aa3;
-  --siq-accent: #5b8cff;
-  --siq-cyan: #2bb7bd;
-  --siq-positive: #1fb574;
-  --siq-negative: #ef5a68;
-  --siq-warning: #e0a53a;
-  color-scheme: dark;
+  --siq-background: #f3f5f3;
+  --siq-surface: #ffffff;
+  --siq-surface-raised: #e9eef0;
+  --siq-border: #d8dfdb;
+  --siq-text: #0f1b24;
+  --siq-text-muted: #5a6872;
+  --siq-accent: #0e7c66;
+  --siq-positive: #12a37c;
+  --siq-negative: #c2412d;
+  --siq-warning: #b7791f;
+  --siq-highlight: #f2b441;
+  color-scheme: light;
 }
 
 body {
   background-color: var(--siq-background);
   color: var(--siq-text);
-  font-size: 13px;
+  font-size: 15px;
   -webkit-font-smoothing: antialiased;
 }

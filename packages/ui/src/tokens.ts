@@ -1,38 +1,44 @@
-/** StellarIQ design tokens - the single source of truth for the web look. */
+/**
+ * StellarIQ Give design tokens: the single source of truth for the web look.
+ *
+ * Light and calm: a cool sage-white ground, deep ink for text, a teal accent
+ * for actions and progress, and marigold kept for receipt moments.
+ */
 
 export const colors = {
-  background: '#060a13',
-  surface: '#0d1420',
-  surfaceRaised: '#141d2e',
-  border: '#232f45',
-  text: '#e9eef7',
-  textMuted: '#7f8aa3',
-  accent: '#5b8cff',
-  accentSoft: 'rgba(91, 140, 255, 0.12)',
-  cyan: '#2bb7bd',
-  positive: '#1fb574',
-  negative: '#ef5a68',
-  warning: '#e0a53a',
+  background: '#f3f5f3',
+  surface: '#ffffff',
+  surfaceRaised: '#e9eeeb',
+  border: '#d8dfdb',
+  text: '#0f1b24',
+  textMuted: '#5a6872',
+  accent: '#0e7c66',
+  accentSoft: 'rgba(14, 124, 102, 0.1)',
+  cyan: '#2a8fa3',
+  positive: '#12a37c',
+  negative: '#c2412d',
+  warning: '#b7791f',
+  highlight: '#f2b441',
+  ink: '#0b1620',
 } as const;
 
-/** Tight radii: a terminal reads as precise, not soft. */
 export const radii = {
-  sm: '3px',
-  md: '5px',
-  lg: '7px',
-  xl: '10px',
+  sm: '6px',
+  md: '10px',
+  lg: '14px',
+  xl: '20px',
   full: '9999px',
 } as const;
 
 export const fontFamily = {
-  display: ['"IBM Plex Sans"', 'system-ui', 'sans-serif'],
-  sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+  display: ['"Bricolage Grotesque"', '"Instrument Sans"', 'system-ui', 'sans-serif'],
+  sans: ['"Instrument Sans"', 'system-ui', '-apple-system', 'sans-serif'],
   mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
 } as const;
 
 export const shadows = {
-  card: 'none',
-  glow: 'none',
+  card: '0 1px 2px rgba(15, 27, 36, 0.04), 0 8px 24px -12px rgba(15, 27, 36, 0.12)',
+  glow: '0 18px 40px -18px rgba(14, 124, 102, 0.45)',
 } as const;
 
 export type ColorToken = keyof typeof colors;
