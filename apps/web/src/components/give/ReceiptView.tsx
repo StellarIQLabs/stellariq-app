@@ -12,6 +12,7 @@ import {
   type Receipt,
 } from '@/lib/donations';
 import { getWebEnv } from '@/lib/env';
+import { ReceiptCard } from './ReceiptCard';
 
 export function ReceiptView({ id }: { id: number }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -33,7 +34,7 @@ export function ReceiptView({ id }: { id: number }) {
 
   if (error) {
     return (
-      <p role="alert" className="py-10 text-center text-negative">
+      <p role="alert" className="py-16 text-center text-negative">
         Receipt #{id}: {error}
       </p>
     );
@@ -42,71 +43,76 @@ export function ReceiptView({ id }: { id: number }) {
     return <Spinner label="Loading receipt…" />;
   }
 
-  const rows: [string, React.ReactNode][] = [
-    ['Receipt', `#${receipt.id}`],
-    [
-      'Campaign',
-      <Link
-        key="c"
-        href={`/campaigns/${receipt.campaignId}`}
-        className="text-accent hover:underline"
-      >
-        {campaign?.title ?? `#${receipt.campaignId}`}
-      </Link>,
-    ],
-    [
-      'Amount',
-      <span key="a" className="font-mono">
-        {formatAmount(receipt.amount)}
-      </span>,
-    ],
-    [
-      'Donor',
-      <a
-        key="d"
-        href={explorerUrl('account', receipt.donor)}
-        target="_blank"
-        rel="noreferrer"
-        className="break-all font-mono text-accent hover:underline"
-      >
-        {receipt.donor}
-      </a>,
-    ],
-    ['Message', receipt.memo || '-'],
-    ['Date', new Date(receipt.timestamp).toLocaleString()],
-    [
-      'Ledger',
-      <span key="l" className="font-mono">
-        {receipt.ledger}
-      </span>,
-    ],
-  ];
-
+  const title = campaign?.title.replace(/^Demo:\s*/, '');
+  const contractId = getWebEnv().donationsContractId;
   return (
-    <article className="mx-auto flex max-w-xl flex-col gap-4 rounded-lg border border-border bg-surface p-6">
-      <p className="text-xs font-semibold uppercase tracking-widest text-positive">
-        Donation receipt
-      </p>
-      <h1 className="text-2xl font-bold">Thank you for giving</h1>
-      <dl className="grid gap-3 text-sm">
-        {rows.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[110px_1fr] gap-2">
-            <dt className="text-muted">{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="text-xs text-muted">
-        This receipt is stored in the StellarIQ Give contract and can be read by anyone.{' '}
-        <a
-          href={explorerUrl('contract', getWebEnv().donationsContractId)}
-          target="_blank"
-          rel="noreferrer"
-          className="text-accent hover:underline"
+    <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,440px)_1fr]">
+      <ReceiptCard receipt={receipt} campaignTitle={title} linked={false} />
+
+      <div className="flex flex-col gap-6">
+        <div>
+          <p className="eyebrow">Donation receipt #{receipt.id}</p>
+          <h1 className="mt-3 text-4xl font-extrabold sm:text-5xl">Thank you for giving</h1>
+          <p className="mt-4 max-w-lg text-lg leading-relaxed text-muted">
+            This receipt is stored in the StellarIQ Give contract. Anyone can read it, and it can
+            never be edited.
+          </p>
+        </div>
+
+        <dl className="divide-y divide-border rounded-xl border border-border bg-surface px-6 text-sm shadow-card">
+          <Detail label="Campaign">
+            <Link
+              href={`/campaigns/${receipt.campaignId}`}
+              className="font-medium text-accent hover:underline"
+            >
+              {title ?? `#${receipt.campaignId}`}
+            </Link>
+          </Detail>
+          <Detail label="Amount">
+            <span className="font-mono">{formatAmount(receipt.amount)}</span>
+          </Detail>
+          <Detail label="Donor">
+            <a
+              href={explorerUrl('account', receipt.donor)}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all font-mono text-accent hover:underline"
+            >
+              {receipt.donor}
+            </a>
+          </Detail>
+          <Detail label="Date">{new Date(receipt.timestamp).toLocaleString()}</Detail>
+          <Detail label="Ledger">
+            <span className="font-mono">{receipt.ledger}</span>
+          </Detail>
+          <Detail label="Contract">
+            <a
+              href={explorerUrl('contract', contractId)}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all font-mono text-accent hover:underline"
+            >
+              {contractId}
+            </a>
+          </Detail>
+        </dl>
+
+        <Link
+          href={`/campaigns/${receipt.campaignId}`}
+          className="inline-flex h-12 w-fit items-center rounded-full bg-ink px-7 text-sm font-semibold text-white hover:bg-accent"
         >
-          View contract
-        </a>
-      </p>
-    </article>
+          Back to the campaign
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid grid-cols-[110px_1fr] gap-3 py-3.5">
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0">{children}</dd>
+    </div>
   );
 }
