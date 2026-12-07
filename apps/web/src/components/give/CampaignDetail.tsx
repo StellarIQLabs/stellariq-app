@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Spinner } from '@stellariq/ui';
+import { Badge, Spinner } from '@stellariq/ui';
 import {
   daysLeft,
   explorerUrl,
@@ -18,6 +18,8 @@ import { truncateKey } from '@/lib/wallet';
 import { DonateForm } from './DonateForm';
 import { DonationFeed } from './DonationFeed';
 import { ProgressBar } from './ProgressBar';
+
+const STATUS_TONE = { active: 'positive', ended: 'warning', closed: 'neutral' } as const;
 
 export function CampaignDetail({ id }: { id: number }) {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
@@ -52,7 +54,7 @@ export function CampaignDetail({ id }: { id: number }) {
         <p role="alert" className="text-negative">
           {error}
         </p>
-        <Link href="/" className="mt-3 inline-block text-sm text-accent hover:underline">
+        <Link href="/#campaigns" className="mt-3 inline-block text-sm text-accent hover:underline">
           Back to campaigns
         </Link>
       </div>
@@ -63,47 +65,66 @@ export function CampaignDetail({ id }: { id: number }) {
   }
 
   const symbol = tokenSymbol(campaign.token);
+  const title = campaign.title.replace(/^Demo:\s*/, '');
+  const isDemo = title !== campaign.title;
+  const contractId = getWebEnv().donationsContractId;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-3">
-          <Link href="/" className="text-sm text-muted hover:text-text">
+    <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="flex min-w-0 flex-col gap-8">
+        <header className="flex flex-col gap-4">
+          <Link href="/#campaigns" className="text-sm font-medium text-muted hover:text-text">
             ← All campaigns
           </Link>
-          <h1 className="text-2xl font-bold">{campaign.title}</h1>
-          <p className="text-muted">{campaign.description}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+              Campaign {String(campaign.id).padStart(2, '0')}
+              {isDemo ? ' · Demo' : ''}
+            </span>
+            <Badge tone={STATUS_TONE[campaign.status]}>{campaign.status}</Badge>
+          </div>
+          <h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1>
+          <p className="max-w-2xl text-lg leading-relaxed text-muted">{campaign.description}</p>
         </header>
 
-        <section className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <section className="rounded-xl border border-border bg-surface p-6 shadow-card">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <p>
-              <span className="font-mono text-2xl font-semibold">
+              <span className="font-display text-4xl font-extrabold tracking-tight">
                 {formatAmount(campaign.raised, symbol)}
               </span>
-              <span className="text-muted"> raised of {formatAmount(campaign.goal, symbol)}</span>
+              <span className="ml-2 text-muted">
+                raised of {formatAmount(campaign.goal, symbol)}
+              </span>
             </p>
-            <p className="font-mono text-sm text-muted">{campaign.progressPct.toFixed(1)}%</p>
+            <p className="font-mono text-sm font-semibold text-accent">
+              {campaign.progressPct.toFixed(1)}%
+            </p>
           </div>
-          <ProgressBar pct={campaign.progressPct} />
-          <dl className="grid grid-cols-3 gap-2 text-sm">
-            <div>
-              <dt className="text-muted">Donors</dt>
-              <dd className="font-mono">{campaign.donorCount}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Donations</dt>
-              <dd className="font-mono">{campaign.donationCount}</dd>
-            </div>
-            <div>
-              <dt className="text-muted">Days left</dt>
-              <dd className="font-mono">{daysLeft(campaign.deadline)}</dd>
-            </div>
+          <div className="mt-4">
+            <ProgressBar pct={campaign.progressPct} size="lg" />
+          </div>
+          <dl className="mt-6 grid grid-cols-3 divide-x divide-border text-center">
+            {(
+              [
+                ['Donors', campaign.donorCount],
+                ['Donations', campaign.donationCount],
+                ['Days left', campaign.status === 'active' ? daysLeft(campaign.deadline) : 0],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k} className="flex flex-col-reverse px-2">
+                <dt className="text-xs font-medium uppercase tracking-[0.12em] text-muted">{k}</dt>
+                <dd className="font-display text-2xl font-bold">{v}</dd>
+              </div>
+            ))}
           </dl>
         </section>
 
-        <section className="rounded-lg border border-border bg-surface p-4 text-sm">
-          <h2 className="mb-3 font-semibold">Verify on-chain</h2>
-          <dl className="grid gap-2">
+        <section className="rounded-xl border border-border bg-surface p-6 shadow-card">
+          <h2 className="text-lg font-bold">Check it on-chain</h2>
+          <p className="mt-1 text-sm text-muted">
+            Nothing here is taken on trust. Each link opens the public record on Stellar Expert.
+          </p>
+          <dl className="mt-5 divide-y divide-border text-sm">
             <Row
               label="Charity wallet"
               value={campaign.beneficiary}
@@ -111,8 +132,8 @@ export function CampaignDetail({ id }: { id: number }) {
             />
             <Row
               label="Donations contract"
-              value={getWebEnv().donationsContractId}
-              href={explorerUrl('contract', getWebEnv().donationsContractId)}
+              value={contractId}
+              href={explorerUrl('contract', contractId)}
             />
             <Row
               label="Accepted token"
@@ -123,10 +144,13 @@ export function CampaignDetail({ id }: { id: number }) {
           </dl>
         </section>
 
-        <DonationFeed title="Donations to this campaign" receipts={receipts} />
+        <div>
+          <h2 className="mb-4 text-2xl font-extrabold">Donations to this campaign</h2>
+          <DonationFeed receipts={receipts} />
+        </div>
       </div>
 
-      <aside className="lg:sticky lg:top-4 lg:self-start">
+      <aside className="lg:sticky lg:top-24 lg:self-start">
         <DonateForm campaign={campaign} onDonated={() => void load()} />
       </aside>
     </div>
@@ -145,14 +169,14 @@ function Row({
   text?: string;
 }) {
   return (
-    <div className="flex flex-wrap justify-between gap-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-3">
       <dt className="text-muted">{label}</dt>
       <dd>
         <a
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="font-mono text-accent hover:underline"
+          className="font-mono font-medium text-accent hover:underline"
           title={value}
         >
           {text ?? truncateKey(value)}

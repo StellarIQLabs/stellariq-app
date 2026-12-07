@@ -5,10 +5,13 @@ import { useState } from 'react';
 import { Button } from '@stellariq/ui';
 import { useWallet } from '@/hooks/useWallet';
 import {
+  MAX_MEMO_BYTES,
   buildDonateTransaction,
   explorerUrl,
   fundWithFriendbot,
+  memoBytes,
   submitDonation,
+  tokenSymbol,
   type Campaign,
   type DonateResult,
 } from '@/lib/donations';
@@ -43,12 +46,16 @@ export function DonateForm({
 
   if (campaign.status !== 'active') {
     return (
-      <p className="rounded-md border border-border p-4 text-sm text-muted">
+      <p className="rounded-xl border border-border bg-surface p-6 text-sm text-muted shadow-card">
         This campaign is no longer accepting donations.
       </p>
     );
   }
 
+  // TODO: amounts assume 7 decimals; read the token's decimals for non-XLM tokens.
+  const symbol = tokenSymbol(campaign.token);
+  const bytes = memoBytes(memo);
+  const memoTooLong = bytes > MAX_MEMO_BYTES;
   const busy = phase === 'building' || phase === 'signing' || phase === 'submitting';
 
   async function donate() {
@@ -90,50 +97,67 @@ export function DonateForm({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4">
-      <h2 className="text-lg font-semibold">Make a donation</h2>
-      <p className="text-xs text-muted">
-        Testnet demo. Funds go straight to the charity wallet in the same transaction; the contract
-        only records your receipt.
-      </p>
+    <div className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-6 shadow-card">
+      <div>
+        <h2 className="text-2xl font-extrabold">Make a donation</h2>
+        <p className="mt-2 text-sm text-muted">
+          Funds go straight to the charity wallet in the same transaction. The contract only records
+          your receipt. Testnet only.
+        </p>
+      </div>
 
-      <div className="flex gap-2">
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Preset amounts">
         {PRESETS.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => setAmount(p)}
-            className={`flex-1 rounded-md border px-3 py-2 font-mono text-sm ${
-              amount === p ? 'border-accent text-accent' : 'border-border text-muted'
+            aria-pressed={amount === p}
+            className={`rounded-full border px-3 py-2.5 text-sm font-semibold transition-colors ${
+              amount === p
+                ? 'border-ink bg-ink text-white'
+                : 'border-border text-text hover:border-text'
             }`}
           >
-            {p} XLM
+            {p} {symbol}
           </button>
         ))}
       </div>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">Amount (XLM)</span>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">Amount ({symbol})</span>
         <input
           inputMode="decimal"
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
-          className="rounded-md border border-border bg-background px-3 py-2 font-mono"
+          className="h-12 rounded-lg border border-border bg-background px-4 font-mono text-base focus:border-accent"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="text-muted">Message (optional, public)</span>
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium">Message (optional, public)</span>
         <input
-          maxLength={140}
           value={memo}
           onChange={(e) => setMemo(e.target.value)}
           placeholder="Good luck with the project!"
-          className="rounded-md border border-border bg-background px-3 py-2"
+          aria-invalid={memoTooLong}
+          aria-describedby="memo-counter"
+          className={`h-12 rounded-lg border bg-background px-4 focus:border-accent ${
+            memoTooLong ? 'border-negative' : 'border-border'
+          }`}
         />
+        <span
+          id="memo-counter"
+          aria-live="polite"
+          className={`text-xs ${memoTooLong ? 'text-negative' : 'text-muted'}`}
+        >
+          {memoTooLong
+            ? `Too long: ${bytes - MAX_MEMO_BYTES} bytes over the ${MAX_MEMO_BYTES} byte limit.`
+            : `${MAX_MEMO_BYTES - bytes} bytes left. Emoji and accented letters use more than one.`}
+        </span>
       </label>
 
       {!publicKey ? (
         <div className="flex flex-col gap-2">
-          <Button loading={connecting} onClick={() => void connect()}>
+          <Button size="lg" loading={connecting} onClick={() => void connect()}>
             Connect a wallet to donate
           </Button>
           <p className="text-center text-xs text-muted">
@@ -142,7 +166,12 @@ export function DonateForm({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <Button loading={busy} disabled={busy} onClick={() => void donate()}>
+          <Button
+            size="lg"
+            loading={busy}
+            disabled={busy || memoTooLong}
+            onClick={() => void donate()}
+          >
             {PHASE_LABEL[phase]}
           </Button>
           <Button variant="ghost" size="sm" loading={funding} onClick={() => void fund()}>
@@ -157,7 +186,7 @@ export function DonateForm({
         </p>
       )}
       {result && (
-        <div role="status" className="rounded-md bg-positive/10 p-3 text-sm text-positive">
+        <div role="status" className="rounded-lg bg-positive/10 p-4 text-sm text-accent">
           Thank you! Your donation is on-chain.{' '}
           {result.receiptId !== null && (
             <Link href={`/receipts/${result.receiptId}`} className="underline">

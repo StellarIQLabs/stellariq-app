@@ -1,47 +1,63 @@
 'use client';
 
 import Link from 'next/link';
-import { Card, EmptyState, Spinner } from '@stellariq/ui';
-import { formatAmount, type Receipt } from '@/lib/donations';
+import { EmptyState, Spinner } from '@stellariq/ui';
+import { formatAmount, timeAgo, type Receipt } from '@/lib/donations';
 import { truncateKey } from '@/lib/wallet';
 
+/** Donations as a ledger: receipt number, donor and message, amount, time. */
 export function DonationFeed({
   title,
   receipts,
   error,
 }: {
-  title: string;
+  title?: string;
   receipts: Receipt[] | null;
   error?: string | null;
 }) {
   return (
-    <Card title={title}>
+    <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+      {title && (
+        <header className="border-b border-border px-6 py-4">
+          <h2 className="text-lg font-bold">{title}</h2>
+        </header>
+      )}
       {error ? (
-        <p className="py-4 text-center text-sm text-negative">{error}</p>
+        <p className="px-6 py-8 text-center text-sm text-negative">{error}</p>
       ) : !receipts ? (
         <Spinner label="Loading donations…" />
       ) : receipts.length === 0 ? (
-        <EmptyState title="No donations yet" hint="Be the first to give." />
+        <div className="p-6">
+          <EmptyState title="No donations yet" hint="Be the first to give." />
+        </div>
       ) : (
-        <ul className="divide-y divide-border">
+        <ol className="divide-y divide-border">
           {receipts.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <div className="min-w-0">
-                <p className="font-mono text-xs text-muted" title={r.donor}>
-                  {truncateKey(r.donor)}
-                </p>
-                {r.memo && <p className="truncate">“{r.memo}”</p>}
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-mono font-semibold">{formatAmount(r.amount)}</p>
-                <Link href={`/receipts/${r.id}`} className="text-xs text-accent hover:underline">
-                  Receipt #{r.id}
-                </Link>
-              </div>
+            <li key={r.id}>
+              <Link
+                href={`/receipts/${r.id}`}
+                className="grid grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-4 transition-colors hover:bg-background sm:grid-cols-[88px_1fr_auto_96px]"
+              >
+                <span className="font-mono text-xs font-semibold text-muted">
+                  #{String(r.id).padStart(6, '0')}
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-mono text-sm" title={r.donor}>
+                    {truncateKey(r.donor)}
+                  </span>
+                  {r.memo && <span className="block truncate text-sm text-muted">“{r.memo}”</span>}
+                </span>
+                <span className="text-right font-display text-lg font-bold">
+                  {formatAmount(r.amount)}
+                </span>
+                <span className="hidden text-right text-xs text-muted sm:block">
+                  {timeAgo(r.timestamp)}
+                </span>
+              </Link>
             </li>
           ))}
-        </ul>
+        </ol>
       )}
-    </Card>
+    </section>
   );
 }

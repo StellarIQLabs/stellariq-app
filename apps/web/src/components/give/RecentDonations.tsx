@@ -18,5 +18,5 @@ export function RecentDonations() {
     return () => ctrl.abort();
   }, []);
 
-  return <DonationFeed title="Latest donations" receipts={receipts} error={error} />;
+  return <DonationFeed receipts={receipts} error={error} />;
 }

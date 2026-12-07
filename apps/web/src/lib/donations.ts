@@ -114,6 +114,28 @@ export async function fundWithFriendbot(publicKey: string): Promise<void> {
   }
 }
 
+/** The contract's memo limit. Soroban counts String length in bytes, not characters. */
+export const MAX_MEMO_BYTES = 280;
+
+export function memoBytes(memo: string): number {
+  return new TextEncoder().encode(memo).length;
+}
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago", then a date. */
+export function timeAgo(iso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
+  const days = Math.floor(s / 86_400);
+  if (days < 30) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export interface DonateInput {
   donor: string;
   campaignId: number;
@@ -128,6 +150,10 @@ export interface DonateInput {
 export async function buildDonateTransaction(
   input: DonateInput,
 ): Promise<{ xdr: string; networkPassphrase: string }> {
+  if (memoBytes(input.memo) > MAX_MEMO_BYTES) {
+    // Never cut the message: slicing could split a multi-byte character.
+    throw new Error(`The message is too long (${MAX_MEMO_BYTES} bytes at most).`);
+  }
   const env = getWebEnv();
   const server = new rpc.Server(env.sorobanRpcUrl);
   const { passphrase } = await server.getNetwork();
@@ -142,7 +168,7 @@ export async function buildDonateTransaction(
     Address.fromString(input.donor).toScVal(),
     nativeToScVal(input.campaignId, { type: 'u32' }),
     nativeToScVal(toStroops(input.amount), { type: 'i128' }),
-    nativeToScVal(input.memo.slice(0, 280), { type: 'string' }),
+    nativeToScVal(input.memo, { type: 'string' }),
   );
   const tx = new TransactionBuilder(account, { fee: '100000', networkPassphrase: passphrase })
     .addOperation(op)

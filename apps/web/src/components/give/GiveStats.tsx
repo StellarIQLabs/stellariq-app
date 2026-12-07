@@ -19,32 +19,19 @@ export function GiveStats() {
   }, []);
 
   const loading = !stats && !error;
+  const items: [string, string][] = [
+    ['Raised on-chain', stats ? formatAmount(stats.totalRaised) : '-'],
+    ['Donations', stats ? String(stats.donations) : '-'],
+    ['Unique donors', stats ? String(stats.donors) : '-'],
+    ['Active campaigns', stats ? String(stats.activeCampaigns) : '-'],
+  ];
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat
-        label="Raised on-chain"
-        value={stats ? formatAmount(stats.totalRaised) : '-'}
-        loading={loading}
-        error={error}
-      />
-      <Stat
-        label="Donations"
-        value={stats ? String(stats.donations) : '-'}
-        loading={loading}
-        error={error}
-      />
-      <Stat
-        label="Unique donors"
-        value={stats ? String(stats.donors) : '-'}
-        loading={loading}
-        error={error}
-      />
-      <Stat
-        label="Active campaigns"
-        value={stats ? String(stats.activeCampaigns) : '-'}
-        loading={loading}
-        error={error}
-      />
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-xl border border-border bg-surface px-6 py-7 shadow-card lg:grid-cols-4 lg:divide-x lg:divide-border">
+      {items.map(([label, value]) => (
+        <div key={label} className="lg:px-6 lg:first:pl-0">
+          <Stat label={label} value={value} loading={loading} error={error} />
+        </div>
+      ))}
     </div>
   );
 }

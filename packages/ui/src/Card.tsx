@@ -11,12 +11,12 @@ export interface CardProps {
 
 export function Card({ title, subtitle, action, children, className }: CardProps) {
   return (
-    <section className={clsx('rounded-md border border-border bg-surface', className)}>
+    <section className={clsx('rounded-lg border border-border bg-surface shadow-card', className)}>
       {(title ?? action) && (
-        <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-2.5">
+        <header className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
           <div>
             {typeof title === 'string' ? (
-              <h2 className="text-sm font-semibold text-text">{title}</h2>
+              <h2 className="font-display text-base font-semibold text-text">{title}</h2>
             ) : (
               title
             )}
@@ -29,7 +29,7 @@ export function Card({ title, subtitle, action, children, className }: CardProps
           {action}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-5">{children}</div>
     </section>
   );
 }

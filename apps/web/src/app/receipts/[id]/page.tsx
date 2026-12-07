@@ -9,7 +9,7 @@ export default function ReceiptPage({ params }: { params: { id: string } }) {
     notFound();
   }
   return (
-    <main className="py-6 pb-10">
+    <main className="mx-auto w-full max-w-6xl px-5 py-14">
       <ReceiptView id={id} />
     </main>
   );

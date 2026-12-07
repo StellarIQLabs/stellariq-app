@@ -15,8 +15,8 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex flex-col items-start gap-4 py-16">
-      <h1 className="text-2xl font-bold">Something went wrong</h1>
+    <main className="mx-auto flex w-full max-w-6xl flex-col items-start gap-4 px-5 py-24">
+      <h1 className="text-4xl font-extrabold">Something went wrong</h1>
       <p className="text-sm text-muted">
         Campaign data failed to load. Check your connection and try again.
       </p>

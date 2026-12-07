@@ -1,5 +1,8 @@
+import Link from 'next/link';
 import { CampaignList } from '@/components/give/CampaignList';
 import { GiveStats } from '@/components/give/GiveStats';
+import { HowItWorks } from '@/components/give/HowItWorks';
+import { LatestReceipt } from '@/components/give/LatestReceipt';
 import { RecentDonations } from '@/components/give/RecentDonations';
 
 export const metadata = { title: 'Campaigns' };
@@ -8,54 +11,95 @@ export const metadata = { title: 'Campaigns' };
 // totals and the latest on-chain receipts.
 export default function GivePage() {
   return (
-    <main className="flex flex-col gap-6 py-2 pb-10">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-positive">
-          StellarIQ Give
-        </p>
-        <h1 className="mt-1 text-3xl font-bold">Transparent giving on Stellar</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Every donation goes straight to the charity&apos;s wallet and leaves a public receipt on
-          the Stellar network. No middleman holds your money, and anyone can verify where it went.
-        </p>
-      </header>
-      <GiveStats />
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Open campaigns</h2>
-        <CampaignList />
+    <main>
+      <section className="relative overflow-hidden border-b border-border">
+        <div className="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-14 px-5 py-16 md:py-24 lg:grid-cols-[1.15fr_0.85fr]">
+          <div>
+            <p className="eyebrow">Charity donations on Stellar</p>
+            <h1 className="mt-5 text-5xl font-extrabold sm:text-6xl lg:text-7xl">
+              Transparent giving on Stellar
+            </h1>
+            <p className="mt-5 font-display text-2xl font-semibold text-muted">
+              Every gift leaves a{' '}
+              <span className="bg-gradient-to-t from-highlight/60 from-35% to-transparent to-35% text-text">
+                receipt
+              </span>
+              .
+            </p>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+              Your donation goes straight from your wallet to the charity&apos;s wallet in one
+              transaction. No middleman holds the money, and anyone can check where it went.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link
+                href="#campaigns"
+                className="inline-flex h-12 items-center rounded-full bg-ink px-7 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-accent"
+              >
+                Browse campaigns
+              </Link>
+              <Link
+                href="#how-it-works"
+                className="inline-flex h-12 items-center rounded-full border border-border bg-surface px-7 text-sm font-semibold transition-colors hover:border-text"
+              >
+                How it works
+              </Link>
+            </div>
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+              {['Non-custodial', 'Open source', 'Every receipt on-chain'].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M3.5 8.5l3 3 6-7"
+                      fill="none"
+                      stroke="#0e7c66"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {t}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <LatestReceipt />
+        </div>
       </section>
-      <RecentDonations />
-      <section className="grid gap-3 rounded-lg border border-border bg-surface p-4 text-sm sm:grid-cols-3">
-        <Step
-          n={1}
-          title="Pick a campaign"
-          body="Each campaign has a goal, a deadline and the charity wallet that receives donations."
-        />
-        <Step
-          n={2}
-          title="Donate from your wallet"
-          body="Freighter, Albedo, xBull and more. Sign once; funds move directly to the charity."
-        />
-        <Step
-          n={3}
-          title="Get a receipt"
-          body="Your donation is recorded on-chain with a receipt anyone can check."
-        />
-      </section>
-    </main>
-  );
-}
 
-function Step({ n, title, body }: { n: number; title: string; body: string }) {
-  return (
-    <div className="flex gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-positive/15 font-mono text-positive">
-        {n}
-      </span>
-      <div>
-        <p className="font-semibold">{title}</p>
-        <p className="text-muted">{body}</p>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-24 px-5 pt-12">
+        <GiveStats />
+
+        <section id="campaigns" className="scroll-mt-24">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Campaigns</p>
+              <h2 className="mt-3 text-4xl font-extrabold">Open campaigns</h2>
+            </div>
+            <p className="max-w-sm text-sm text-muted">
+              Totals and donor counts are read live from the donations contract, not from a
+              database.
+            </p>
+          </div>
+          <CampaignList />
+        </section>
+
+        <section id="donations" className="scroll-mt-24">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Ledger</p>
+              <h2 className="mt-3 text-4xl font-extrabold">Latest donations</h2>
+            </div>
+            <p className="max-w-sm text-sm text-muted">
+              Each line is a receipt stored on Stellar. Open one to see the donor, amount and
+              ledger.
+            </p>
+          </div>
+          <RecentDonations />
+        </section>
+
+        <HowItWorks />
       </div>
-    </div>
+    </main>
   );
 }

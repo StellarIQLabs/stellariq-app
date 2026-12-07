@@ -21,7 +21,10 @@ export function CampaignList() {
 
   if (error) {
     return (
-      <p role="alert" className="py-6 text-center text-sm text-negative">
+      <p
+        role="alert"
+        className="rounded-lg border border-negative/30 bg-negative/5 px-5 py-6 text-center text-sm text-negative"
+      >
         {error} The API may be waking up; refresh in a few seconds.
       </p>
     );
@@ -33,7 +36,7 @@ export function CampaignList() {
     return <EmptyState title="No campaigns yet" hint="Campaigns created on-chain appear here." />;
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {campaigns.map((c) => (
         <CampaignCard key={c.id} campaign={c} />
       ))}

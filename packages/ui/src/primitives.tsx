@@ -12,22 +12,24 @@ export interface StatProps {
 
 export function Stat({ label, value, change, loading, error, hint }: StatProps) {
   return (
-    <div className="rounded-md border border-border bg-surface px-4 py-3">
-      <p className="text-[10px] font-medium uppercase tracking-wider text-muted">{label}</p>
+    <div className="flex flex-col gap-1">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted">{label}</p>
       {loading ? (
         <div
-          className="mt-2 h-6 w-24 animate-pulse rounded bg-surface-raised"
+          className="mt-1 h-8 w-28 animate-pulse rounded-md bg-surface-raised"
           aria-label="Loading"
         />
       ) : error ? (
-        <p className="mt-2 text-sm text-negative">{error}</p>
+        <p className="mt-1 text-sm text-negative">{error}</p>
       ) : (
-        <p className="mt-1.5 font-mono text-xl font-semibold tabular-nums text-text">{value}</p>
+        <p className="font-display text-2xl font-bold tabular-nums tracking-tight text-text sm:text-3xl">
+          {value}
+        </p>
       )}
       {change !== undefined && !loading && !error && (
         <p
           className={clsx(
-            'mt-1 font-mono text-xs font-medium tabular-nums',
+            'font-mono text-xs font-medium tabular-nums',
             change >= 0 ? 'text-positive' : 'text-negative',
           )}
         >
@@ -35,7 +37,7 @@ export function Stat({ label, value, change, loading, error, hint }: StatProps) 
           {change.toFixed(2)}%
         </p>
       )}
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -47,22 +49,31 @@ export interface BadgeProps {
 }
 
 const toneClasses: Record<NonNullable<BadgeProps['tone']>, string> = {
-  neutral: 'border-border text-muted',
-  positive: 'border-positive/40 text-positive',
-  negative: 'border-negative/40 text-negative',
-  warning: 'border-warning/40 text-warning',
-  accent: 'border-accent/40 text-accent',
+  neutral: 'bg-surface-raised text-muted',
+  positive: 'bg-positive/15 text-accent',
+  negative: 'bg-negative/10 text-negative',
+  warning: 'bg-warning/15 text-warning',
+  accent: 'bg-accent/10 text-accent',
+};
+
+const dotClasses: Record<NonNullable<BadgeProps['tone']>, string> = {
+  neutral: 'bg-muted',
+  positive: 'bg-positive',
+  negative: 'bg-negative',
+  warning: 'bg-warning',
+  accent: 'bg-accent',
 };
 
 export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   return (
     <span
       className={clsx(
-        'inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold capitalize',
         toneClasses[tone],
         className,
       )}
     >
+      <span className={clsx('h-1.5 w-1.5 rounded-full', dotClasses[tone])} aria-hidden="true" />
       {children}
     </span>
   );
@@ -70,8 +81,8 @@ export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
 
 export function EmptyState({ title, hint }: { title: string; hint?: string }) {
   return (
-    <div className="py-10 text-center">
-      <p className="text-sm font-medium text-text">{title}</p>
+    <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
+      <p className="font-display text-lg font-semibold text-text">{title}</p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
     </div>
   );
@@ -79,7 +90,7 @@ export function EmptyState({ title, hint }: { title: string; hint?: string }) {
 
 export function Spinner({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted" role="status">
+    <div className="flex items-center justify-center gap-3 py-10 text-sm text-muted" role="status">
       <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-border border-t-accent" />
       {label}
     </div>

@@ -9,7 +9,7 @@ export default function CampaignPage({ params }: { params: { id: string } }) {
     notFound();
   }
   return (
-    <main className="py-2 pb-10">
+    <main className="mx-auto w-full max-w-6xl px-5 py-10">
       <CampaignDetail id={id} />
     </main>
   );
