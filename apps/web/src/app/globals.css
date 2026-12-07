@@ -3,26 +3,21 @@
 @tailwind utilities;
 
 :root {
-  --siq-background: #060a13;
-  --siq-surface: #0d1420;
-  --siq-surface-raised: #141d2e;
-  --siq-border: #232f45;
-  --siq-text: #e9eef7;
-  --siq-text-muted: #7f8aa3;
-  --siq-accent: #5b8cff;
-  --siq-cyan: #2bb7bd;
-  --siq-positive: #1fb574;
-  --siq-negative: #ef5a68;
-  --siq-warning: #e0a53a;
-  color-scheme: dark;
+  --siq-background: #f3f5f3;
+  --siq-surface: #ffffff;
+  --siq-border: #d8dfdb;
+  --siq-text: #0f1b24;
+  --siq-text-muted: #5a6872;
+  --siq-accent: #0e7c66;
+  --siq-highlight: #f2b441;
+  color-scheme: light;
 }
 
-/* Dense terminal: solid ground, no gradient, tight type. */
 body {
   background-color: var(--siq-background);
   color: var(--siq-text);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 15px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -31,11 +26,12 @@ h1,
 h2,
 h3,
 h4 {
-  letter-spacing: -0.01em;
+  font-family: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
-/* figures line up in tables and tickers */
 .font-mono,
 .tabular,
 [class*='tabular-nums'] {
@@ -43,35 +39,60 @@ h4 {
   font-feature-settings: 'tnum' 1;
 }
 
-/* thin uppercase labels read as instrument labels, not headings */
 .eyebrow {
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--siq-text-muted);
+  letter-spacing: 0.14em;
+  color: var(--siq-accent);
+}
+
+/* Receipt paper: perforated top and bottom edges. */
+.receipt {
+  position: relative;
+  background: var(--siq-surface);
+  --perf: radial-gradient(circle at 8px 0, transparent 6px, var(--siq-surface) 6.5px);
+}
+.receipt::before,
+.receipt::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+}
+.receipt::before {
+  top: -8px;
+  background-image: radial-gradient(circle at 8px 8px, var(--siq-surface) 6px, transparent 6.5px);
+}
+.receipt::after {
+  bottom: -8px;
+  background-image: radial-gradient(circle at 8px 0, var(--siq-surface) 6px, transparent 6.5px);
+}
+
+.rule-dashed {
+  border-top: 1.5px dashed var(--siq-border);
+}
+
+/* Soft background texture for the hero. */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(15, 27, 36, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 27, 36, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 70% 40%, black 30%, transparent 75%);
 }
 
 ::selection {
-  background: rgba(91, 140, 255, 0.28);
+  background: rgba(242, 180, 65, 0.4);
   color: var(--siq-text);
 }
 
 :focus-visible {
-  outline: 1px solid var(--siq-accent);
-  outline-offset: 1px;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--siq-border) transparent;
-}
-*::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-*::-webkit-scrollbar-thumb {
-  background: var(--siq-border);
-  border-radius: 999px;
+  outline: 2px solid var(--siq-accent);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
