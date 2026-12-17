@@ -3,6 +3,7 @@ import {
   MAX_MEMO_BYTES,
   daysLeft,
   formatAmount,
+  formatDate,
   memoBytes,
   timeAgo,
   toStroops,
@@ -23,8 +24,36 @@ describe('donation helpers', () => {
   });
 
   it('formats amounts and token symbols', () => {
-    expect(formatAmount('1500.5')).toBe('1,500.5 XLM');
+    expect(formatAmount('1500.5', 'XLM', 'en-US')).toBe('1,500.5 XLM');
     expect(tokenSymbol('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC')).toBe('XLM');
+  });
+
+  it('formats amounts with de-DE and fr-FR locales', () => {
+    // de-DE: period as thousands separator, comma as decimal separator
+    expect(formatAmount('1500.5', 'XLM', 'de-DE')).toBe('1.500,5 XLM');
+    // fr-FR: narrow no-break space as thousands separator, comma as decimal separator
+    const frFormatted = formatAmount('1500.5', 'XLM', 'fr-FR');
+    // Strip whitespace variants (space / narrow-no-break-space) for a stable assertion
+    expect(frFormatted.replace(/\s/g, ' ').replace(/\u202f/g, ' ')).toBe('1 500,5 XLM');
+  });
+
+  it('formatDate formats an ISO timestamp for en-US, de-DE, and fr-FR', () => {
+    const iso = '2026-03-15T14:30:00.000Z';
+    const enDate = formatDate(iso, 'en-US');
+    // en-US: "Mar 15, 2026, 02:30 PM" or similar – must contain the year and month abbreviation
+    expect(enDate).toMatch(/2026/);
+    expect(enDate).toMatch(/Mar/);
+    expect(enDate).toMatch(/15/);
+
+    const deDate = formatDate(iso, 'de-DE');
+    // de-DE: "15. März 2026, 15:30" (UTC+1 offset varies; just check year and day are present)
+    expect(deDate).toMatch(/2026/);
+    expect(deDate).toMatch(/15/);
+
+    const frDate = formatDate(iso, 'fr-FR');
+    // fr-FR: "15 mars 2026, 14:30" – year and day present
+    expect(frDate).toMatch(/2026/);
+    expect(frDate).toMatch(/15/);
   });
 
   it('counts whole days left and never goes negative', () => {

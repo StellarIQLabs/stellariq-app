@@ -86,9 +86,24 @@ export function toStroops(amount: string): bigint {
   return BigInt(whole) * 10_000_000n + BigInt(`${frac}0000000`.slice(0, 7));
 }
 
-export function formatAmount(value: string, symbol = 'XLM'): string {
+export function formatAmount(value: string, symbol = 'XLM', locale?: string): string {
   const n = Number(value);
-  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${symbol}`;
+  return `${n.toLocaleString(locale, { maximumFractionDigits: 2 })} ${symbol}`;
+}
+
+/**
+ * Formats an ISO timestamp as a localised date-time string.
+ * When `locale` is omitted the runtime uses the visitor's browser locale
+ * (or the Node.js process locale in server components).
+ */
+export function formatDate(iso: string, locale?: string): string {
+  return new Date(iso).toLocaleString(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 const NATIVE_XLM_SAC = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
@@ -121,15 +136,15 @@ export function memoBytes(memo: string): number {
   return new TextEncoder().encode(memo).length;
 }
 
-/** "just now", "5 min ago", "3 h ago", "2 days ago", then a date. */
-export function timeAgo(iso: string, now = Date.now()): string {
+/** "just now", "5 min ago", "3 h ago", "2 days ago", then a locale date. */
+export function timeAgo(iso: string, now = Date.now(), locale?: string): string {
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
   const days = Math.floor(s / 86_400);
   if (days < 30) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
-  return new Date(iso).toLocaleDateString('en-US', {
+  return new Date(iso).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
