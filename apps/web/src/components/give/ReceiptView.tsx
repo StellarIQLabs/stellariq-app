@@ -8,6 +8,7 @@ import {
   fetchCampaign,
   fetchReceipt,
   formatAmount,
+  formatDate,
   type Campaign,
   type Receipt,
 } from '@/lib/donations';
@@ -81,7 +82,7 @@ export function ReceiptView({ id }: { id: number }) {
               {receipt.donor}
             </a>
           </Detail>
-          <Detail label="Date">{new Date(receipt.timestamp).toLocaleString()}</Detail>
+          <Detail label="Date">{formatDate(receipt.timestamp)}</Detail>
           <Detail label="Ledger">
             <span className="font-mono">{receipt.ledger}</span>
           </Detail>
