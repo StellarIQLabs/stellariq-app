@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import type { Viewport } from 'next';
+import { colors } from '@stellariq/ui';
 import { AppShell } from '@/components/layout/AppShell';
 import './globals.css';
 
@@ -9,6 +11,10 @@ export const metadata = {
   },
   description:
     'Donate to charity campaigns on Stellar. Funds go straight to the charity and every donation leaves a public on-chain receipt.',
+};
+
+export const viewport: Viewport = {
+  themeColor: colors.background,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
