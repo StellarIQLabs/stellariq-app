@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { injectAxe, checkA11y } from '@axe-core/playwright';
 
 test('home shows StellarIQ Give campaigns', async ({ page }) => {
   await page.goto('/');
