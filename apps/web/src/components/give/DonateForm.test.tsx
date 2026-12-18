@@ -1,11 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Campaign } from '@/lib/donations';
 import { DonateForm } from './DonateForm';
 
+const wallet = vi.hoisted(() => ({
+  publicKey: 'GAXBAZZXGUOYGKQMUZDNI6SQQMEKVZX323CMLSOCUKVSH36XXDOV3MLV' as string | null,
+  preloadWalletKit: vi.fn(),
+}));
+
 vi.mock('@/hooks/useWallet', () => ({
   useWallet: () => ({
-    publicKey: 'GAXBAZZXGUOYGKQMUZDNI6SQQMEKVZX323CMLSOCUKVSH36XXDOV3MLV',
+    publicKey: wallet.publicKey,
     connecting: false,
     error: null,
     available: true,
@@ -13,7 +18,10 @@ vi.mock('@/hooks/useWallet', () => ({
     disconnect: vi.fn(),
   }),
 }));
-vi.mock('@/lib/wallet', () => ({ StellarWallet: vi.fn() }));
+vi.mock('@/lib/wallet', () => ({
+  StellarWallet: vi.fn(),
+  preloadWalletKit: wallet.preloadWalletKit,
+}));
 
 const base: Campaign = {
   id: 1,
@@ -34,6 +42,11 @@ const base: Campaign = {
 };
 
 describe('DonateForm', () => {
+  beforeEach(() => {
+    wallet.publicKey = 'GAXBAZZXGUOYGKQMUZDNI6SQQMEKVZX323CMLSOCUKVSH36XXDOV3MLV';
+    wallet.preloadWalletKit.mockClear();
+  });
+
   it('labels presets and the amount with the campaign token, not a hardcoded XLM', () => {
     const usdc = 'CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA';
     render(<DonateForm campaign={{ ...base, token: usdc }} />);
@@ -65,5 +78,17 @@ describe('DonateForm', () => {
   it('explains when a campaign no longer accepts donations', () => {
     render(<DonateForm campaign={{ ...base, status: 'closed', open: false }} />);
     expect(screen.getByText(/no longer accepting donations/)).toBeInTheDocument();
+  });
+
+  it('starts loading the wallet kit once when the connect button is hovered or focused', () => {
+    wallet.publicKey = null;
+    render(<DonateForm campaign={base} />);
+    const connect = screen.getByRole('button', { name: 'Connect a wallet to donate' });
+    expect(wallet.preloadWalletKit).not.toHaveBeenCalled();
+
+    fireEvent.pointerEnter(connect);
+    fireEvent.focus(connect);
+    fireEvent.pointerEnter(connect);
+    expect(wallet.preloadWalletKit).toHaveBeenCalledTimes(1);
   });
 });

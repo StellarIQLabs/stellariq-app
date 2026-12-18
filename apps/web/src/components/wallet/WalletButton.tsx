@@ -1,11 +1,13 @@
 'use client';
 
 import { Button } from '@stellariq/ui';
+import { usePreloadWalletKit } from '@/hooks/usePreloadWalletKit';
 import { truncateKey, useWallet } from '@/hooks/useWallet';
 
 /** Connect/disconnect control; opens a picker for any supported Stellar wallet. */
 export function WalletButton() {
   const { publicKey, connecting, error, connect, disconnect } = useWallet();
+  const preload = usePreloadWalletKit();
 
   if (publicKey) {
     return (
@@ -30,6 +32,7 @@ export function WalletButton() {
         className="h-9 whitespace-nowrap"
         loading={connecting}
         onClick={() => void connect()}
+        {...preload}
       >
         Connect wallet
       </Button>

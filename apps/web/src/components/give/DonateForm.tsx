@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@stellariq/ui';
+import { usePreloadWalletKit } from '@/hooks/usePreloadWalletKit';
 import { useWallet } from '@/hooks/useWallet';
 import {
   MAX_MEMO_BYTES,
@@ -37,6 +38,7 @@ export function DonateForm({
   onDonated?: (result: DonateResult) => void;
 }) {
   const { publicKey, connecting, connect, error: walletError } = useWallet();
+  const preload = usePreloadWalletKit();
   const [amount, setAmount] = useState('25');
   const [memo, setMemo] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
@@ -157,7 +159,7 @@ export function DonateForm({
 
       {!publicKey ? (
         <div className="flex flex-col gap-2">
-          <Button size="lg" loading={connecting} onClick={() => void connect()}>
+          <Button size="lg" loading={connecting} onClick={() => void connect()} {...preload}>
             Connect a wallet to donate
           </Button>
           <p className="text-center text-xs text-muted">
