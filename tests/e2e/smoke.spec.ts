@@ -21,3 +21,13 @@ test('removed swap pages are not found', async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('link', { name: 'Back to campaigns' })).toBeVisible();
 });
+
+test('receipt page shows the receipt amount and campaign link', async ({ page }) => {
+  await page.goto('/receipts/1');
+  await expect(page.getByText('Donation receipt #1')).toBeVisible();
+  await expect(page.getByText(/\d+(?:,\d{3})*(?:\.\d+)? XLM/).first()).toBeVisible();
+
+  const campaignLink = page.locator('a[href^="/campaigns/"]').first();
+  await expect(campaignLink).toBeVisible();
+  await expect(campaignLink).toHaveAttribute('href', /^\/campaigns\/\d+$/);
+});
