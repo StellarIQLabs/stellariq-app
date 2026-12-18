@@ -25,6 +25,8 @@ jobs:
         with:
           node-version: 20
           cache: pnpm
+      - name: Check lockfile for non-registry sources and install scripts
+        run: node scripts/check-lockfile.mjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: pnpm -r --if-present lint
