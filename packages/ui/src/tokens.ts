@@ -30,10 +30,20 @@ export const radii = {
   full: '9999px',
 } as const;
 
+/**
+ * The web app self-hosts its fonts with next/font, which sets the
+ * `--font-*` variables. Where they are not set, each falls back to the
+ * family by name, then to system fonts.
+ */
 export const fontFamily = {
-  display: ['"Bricolage Grotesque"', '"Instrument Sans"', 'system-ui', 'sans-serif'],
-  sans: ['"Instrument Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-  mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+  display: [
+    'var(--font-display, "Bricolage Grotesque")',
+    'var(--font-sans, "Instrument Sans")',
+    'system-ui',
+    'sans-serif',
+  ],
+  sans: ['var(--font-sans, "Instrument Sans")', 'system-ui', '-apple-system', 'sans-serif'],
+  mono: ['var(--font-mono, "JetBrains Mono")', 'ui-monospace', 'monospace'],
 } as const;
 
 export const shadows = {

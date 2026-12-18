@@ -57,6 +57,20 @@ function loadKit(): Promise<Kit> {
   return kitPromise;
 }
 
+/**
+ * Starts loading the wallet kit without opening anything, so the picker opens
+ * sooner when the user then clicks Connect. Call it when the user shows intent
+ * (hover or focus on a connect button). Does nothing on the server.
+ */
+export function preloadWalletKit(): void {
+  if (typeof window === 'undefined') return;
+  const pending = loadKit();
+  // A failed preload must not stick: let the click try again.
+  pending.catch(() => {
+    if (kitPromise === pending) kitPromise = null;
+  });
+}
+
 function message(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) return err.message;
   if (typeof err === 'object' && err !== null && 'message' in err) {
