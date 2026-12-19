@@ -170,7 +170,6 @@ export function DonateForm({
         <div className="flex flex-col gap-2">
           <Button
             size="lg"
-            loading={busy}
             disabled={busy || memoTooLong}
             onClick={() => void donate()}
           >

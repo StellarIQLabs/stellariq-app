@@ -32,3 +32,23 @@ test('receipt page shows the receipt amount and campaign link', async ({ page })
   await expect(campaignLink).toBeVisible();
   await expect(campaignLink).toHaveAttribute('href', /^\/campaigns\/\d+$/);
 });
+
+test('campaign detail shows progress and on-chain verification links', async ({ page }) => {
+  await page.goto('/campaigns/1');
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText(/raised of/)).toBeVisible();
+  await expect(page.getByText(/\d+(?:\.\d+)?%/).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Check it on-chain' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Donations to this campaign' })).toBeVisible();
+
+  for (const label of ['Charity wallet', 'Donations contract', 'Accepted token']) {
+    const row = page.locator('dt').filter({ hasText: label }).locator('xpath=..');
+    const link = row.getByRole('link').first();
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute(
+      'href',
+      /^https:\/\/stellar\.expert\/explorer\/testnet\/(account|contract)\//,
+    );
+  }
+});
