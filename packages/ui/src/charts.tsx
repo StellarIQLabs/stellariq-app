@@ -13,6 +13,7 @@ export interface LineChartProps {
   stroke?: string;
   /** Accessible label and empty-state text. */
   label?: string;
+  description?: string;
   emptyMessage?: string;
 }
 
@@ -38,6 +39,7 @@ export function LineChart({
   height = 200,
   stroke = colors.accent,
   label = 'Historical chart',
+  description,
   emptyMessage = 'No history available for this range.',
 }: LineChartProps) {
   const path = useMemo(
@@ -57,6 +59,8 @@ export function LineChart({
       aria-label={label}
       className="w-full"
     >
+      <title>{label}</title>
+      {description && <desc>{description}</desc>}
       <path d={area} fill={stroke} opacity={0.12} />
       <path d={path} fill="none" stroke={stroke} strokeWidth={2} strokeLinejoin="round" />
     </svg>
@@ -69,6 +73,7 @@ export interface BarsChartProps {
   height?: number;
   fill?: string;
   label?: string;
+  description?: string;
   emptyMessage?: string;
 }
 
@@ -79,6 +84,7 @@ export function BarsChart({
   height = 120,
   fill = colors.accent,
   label = 'Volume history',
+  description,
   emptyMessage = 'No volume history for this range.',
 }: BarsChartProps) {
   const max = useMemo(() => Math.max(0, ...data.map((d) => d.value)) || 1, [data]);
@@ -96,6 +102,8 @@ export function BarsChart({
       aria-label={label}
       className="w-full"
     >
+      <title>{label}</title>
+      {description && <desc>{description}</desc>}
       {data.map((d) => {
         const h = Math.max(1, (d.value / max) * (height - 4));
         const x = (data.indexOf(d) * slot + (slot - barWidth) / 2).toFixed(2);
