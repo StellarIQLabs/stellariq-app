@@ -33,6 +33,20 @@ export interface Paged<T> {
   total: number;
 }
 
+export interface DonationStats {
+  totalAmount: string;
+  totalCount: number;
+  uniqueDonors: number;
+}
+
+export interface RecentDonation {
+  id: string;
+  campaignId: string;
+  donor: string;
+  amount: string;
+  createdAt: string;
+}
+
 const DEFAULT_TIMEOUT_MS = 10000;
 const DEFAULT_RETRIES = 2;
 
@@ -131,6 +145,17 @@ export class StellarIQClient {
 
   ready(): Promise<{ status: string; version: string; checks: { contract: string } }> {
     return this.request('/ready');
+  }
+
+  getDonationStats(): Promise<DonationStats> {
+    return this.request('/v1/donations/stats');
+  }
+
+  listRecentDonations(options?: PageOptions): Promise<Paged<RecentDonation>> {
+    return this.request('/v1/donations/recent', {
+      page: options?.page,
+      limit: options?.limit,
+    });
   }
 }
 

@@ -84,7 +84,7 @@ export class KeyStore {
 
   revoke(id: string): boolean {
     for (const record of this.records.values()) {
-      if (record.id === id && record.revokedAt === null) {
+      if ((record.id === id || record.prefix === id) && record.revokedAt === null) {
         record.revokedAt = new Date().toISOString();
         this.flush();
         return true;

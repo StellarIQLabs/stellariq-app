@@ -37,23 +37,23 @@ export async function keyRoutes(app: FastifyInstance, keys: KeyStore, env: ApiEn
     });
   });
 
-  app.delete('/v1/keys/:id', async (request, reply) => {
+  app.delete('/v1/keys/:prefix', async (request, reply) => {
     const admin = request.headers['x-admin-token'];
     if (!env.adminToken || admin !== env.adminToken) {
       sendError(reply, 403, 'Forbidden', 'Key management is disabled on this instance.');
       return;
     }
-    const id = (request.params as { id?: string }).id;
-    if (!id) {
-      badRequest(reply, 'Missing key id.');
+    const prefix = (request.params as { prefix?: string }).prefix;
+    if (!prefix) {
+      badRequest(reply, 'Missing key id or prefix.');
       return;
     }
-    const revoked = keys.revoke(id);
+    const revoked = keys.revoke(prefix);
     if (!revoked) {
-      notFound(reply, `Key "${id}" not found or already revoked.`);
+      notFound(reply, `Key "${prefix}" not found or already revoked.`);
       return;
     }
-    await reply.send({ id, revoked: true });
+    await reply.send({ prefix, revoked: true });
   });
 
   app.get('/v1/keys', async (request, reply) => {
