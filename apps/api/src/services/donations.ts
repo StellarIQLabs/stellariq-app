@@ -8,6 +8,7 @@ import {
   scValToNative,
   type xdr,
 } from '@stellar/stellar-sdk';
+import { createClient } from 'redis';
 
 /** Testnet deployment of `stellariq-contract/contracts/donations`. */
 export const DEFAULT_DONATIONS_CONTRACT_ID =
@@ -146,10 +147,31 @@ interface CacheEntry<T> {
   expires: number;
 }
 
+/** A cache shared by every API instance. Values are stored as JSON strings. */
+export interface SharedCache {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, ttlMs: number): Promise<void>;
+}
+
+/** Redis-backed SharedCache, keyed under `siq:donations:`. */
+export class RedisSharedCache implements SharedCache {
+  constructor(private readonly client: ReturnType<typeof createClient>) {}
+
+  async get(key: string): Promise<string | null> {
+    return this.client.get(`siq:donations:${key}`);
+  }
+
+  async set(key: string, value: string, ttlMs: number): Promise<void> {
+    await this.client.set(`siq:donations:${key}`, value, { PX: ttlMs });
+  }
+}
+
 /**
  * Reads campaign state straight from the donations contract through Soroban
  * RPC simulation. No key or fee is needed for reads. Results are cached for a
- * few seconds so a busy page does not hammer the public RPC.
+ * few seconds so a busy page does not hammer the public RPC. When a shared
+ * cache is given it is checked after the in-memory cache, and any failure
+ * there falls back to the in-memory cache and then to RPC.
  */
 export class SorobanDonationsReader implements DonationsReader {
   private readonly server: rpc.Server;
@@ -163,6 +185,7 @@ export class SorobanDonationsReader implements DonationsReader {
     rpcUrl: string,
     private readonly passphrase: string = TESTNET_PASSPHRASE,
     private readonly ttlMs = 10_000,
+    private readonly shared: SharedCache | null = null,
   ) {
     this.server = new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith('http://') });
     this.contract = new Contract(contractId);
@@ -173,8 +196,28 @@ export class SorobanDonationsReader implements DonationsReader {
     if (hit && hit.expires > Date.now()) {
       return hit.value as T;
     }
+    const scoped = `${this.contractId}:${key}`;
+    if (this.shared) {
+      try {
+        const raw = await this.shared.get(scoped);
+        if (raw !== null) {
+          const value = JSON.parse(raw) as T;
+          this.cache.set(key, { value, expires: Date.now() + this.ttlMs });
+          return value;
+        }
+      } catch {
+        // Shared cache unavailable: use RPC and the in-memory cache instead.
+      }
+    }
     const value = await load();
     this.cache.set(key, { value, expires: Date.now() + this.ttlMs });
+    if (this.shared) {
+      try {
+        await this.shared.set(scoped, JSON.stringify(value), this.ttlMs);
+      } catch {
+        // Ignore: the in-memory cache already holds the value.
+      }
+    }
     return value;
   }
 
@@ -275,11 +318,24 @@ export class SorobanDonationsReader implements DonationsReader {
 let reader: DonationsReader | null = null;
 
 export function getDonationsReader(): DonationsReader {
-  reader ??= new SorobanDonationsReader(
-    process.env['DONATIONS_CONTRACT_ID'] || DEFAULT_DONATIONS_CONTRACT_ID,
-    process.env['SOROBAN_RPC_URL'] || DEFAULT_SOROBAN_RPC_URL,
-    process.env['STELLAR_NETWORK_PASSPHRASE'] || TESTNET_PASSPHRASE,
-  );
+  if (!reader) {
+    const redisUrl = process.env['REDIS_URL'];
+    let shared: SharedCache | null = null;
+    if (redisUrl) {
+      const client = createClient({ url: redisUrl });
+      // Connection errors are handled by the cache fallbacks; this stops an unhandled 'error' event.
+      client.on('error', () => undefined);
+      void client.connect().catch(() => undefined);
+      shared = new RedisSharedCache(client);
+    }
+    reader = new SorobanDonationsReader(
+      process.env['DONATIONS_CONTRACT_ID'] || DEFAULT_DONATIONS_CONTRACT_ID,
+      process.env['SOROBAN_RPC_URL'] || DEFAULT_SOROBAN_RPC_URL,
+      process.env['STELLAR_NETWORK_PASSPHRASE'] || TESTNET_PASSPHRASE,
+      undefined,
+      shared,
+    );
+  }
   return reader;
 }
 
