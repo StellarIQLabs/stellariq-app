@@ -93,4 +93,26 @@ describe('StellarIQClient', () => {
     assert.equal(isStellarIQError(new Error('plain')), false);
     assert.equal(isStellarIQError(null), false);
   });
+
+  it('fetches campaigns, donations, and receipts', async () => {
+    const urls: string[] = [];
+    const client = new StellarIQClient({
+      baseUrl: 'http://api.test',
+      maxRetries: 0,
+      fetchImpl: (async (url: string) => {
+        urls.push(url);
+        return jsonResponse({ data: [], page: 1, limit: 10, total: 0 });
+      }) as typeof fetch,
+    });
+    await client.listCampaigns({ page: 1, limit: 10 });
+    await client.getCampaign(42);
+    await client.listCampaignDonations(42, { limit: 5 });
+    await client.getReceipt(7);
+    assert.deepEqual(urls, [
+      'http://api.test/v1/campaigns?page=1&limit=10',
+      'http://api.test/v1/campaigns/42',
+      'http://api.test/v1/campaigns/42/donations?limit=5',
+      'http://api.test/v1/receipts/7',
+    ]);
+  });
 });

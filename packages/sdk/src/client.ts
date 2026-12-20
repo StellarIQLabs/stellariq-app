@@ -59,6 +59,34 @@ export interface Paged<T> {
   total: number;
 }
 
+export interface CampaignRecord {
+  id: number;
+  title: string;
+  description: string;
+  creator: string;
+  beneficiary: string;
+  token: string;
+  goal: string;
+  raised: string;
+  progressPct: number;
+  deadline: string;
+  createdAt: string;
+  donorCount: number;
+  donationCount: number;
+  open: boolean;
+  status: 'active' | 'closed' | 'ended';
+}
+
+export interface ReceiptRecord {
+  id: number;
+  campaignId: number;
+  donor: string;
+  amount: string;
+  memo: string;
+  timestamp: string;
+  ledger: number;
+}
+
 const DEFAULT_TIMEOUT_MS = 10000;
 const DEFAULT_RETRIES = 2;
 
@@ -157,6 +185,22 @@ export class StellarIQClient {
 
   ready(): Promise<{ status: string; version: string; checks: { contract: string } }> {
     return this.request('/ready');
+  }
+
+  listCampaigns(query?: PageOptions): Promise<Paged<CampaignRecord>> {
+    return this.request('/v1/campaigns', query as Record<string, number | undefined>);
+  }
+
+  getCampaign(id: number): Promise<CampaignRecord> {
+    return this.request(`/v1/campaigns/${id}`);
+  }
+
+  listCampaignDonations(id: number, query?: PageOptions): Promise<Paged<ReceiptRecord>> {
+    return this.request(`/v1/campaigns/${id}/donations`, query as Record<string, number | undefined>);
+  }
+
+  getReceipt(id: number): Promise<ReceiptRecord> {
+    return this.request(`/v1/receipts/${id}`);
   }
 }
 
