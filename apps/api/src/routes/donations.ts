@@ -4,8 +4,12 @@ import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
 import { getDonationsReader } from '../services/donations.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
+const MAX_PAGE_LIMIT = 100;
+const DEFAULT_PAGE_LIMIT = 20;
 const listQuery = z.object({
   status: z.enum(['active', 'closed', 'ended']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
 });
 const recentQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -34,10 +38,18 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
       return;
     }
     try {
+      const { status, page, limit } = parsed.data;
       const reader = getDonationsReader();
       const all = await reader.listCampaigns();
-      const data = parsed.data.status ? all.filter((c) => c.status === parsed.data.status) : all;
-      await reply.send({ data, total: data.length, contractId: reader.contractId });
+      const matching = status ? all.filter((c) => c.status === status) : all;
+      const start = (page - 1) * limit;
+      await reply.send({
+        data: matching.slice(start, start + limit),
+        page,
+        limit,
+        total: matching.length,
+        contractId: reader.contractId,
+      });
     } catch (err: unknown) {
       unavailable(err, reply);
     }
