@@ -61,6 +61,29 @@ describe('ReceiptView', () => {
     expect(fetchCampaign).toHaveBeenCalledWith(2, expect.any(AbortSignal));
   });
 
+  it('links the transaction when its hash is known', async () => {
+    const hash = 'a'.repeat(64);
+    fetchReceipt.mockResolvedValue({ ...receipt, txHash: hash });
+    fetchCampaign.mockResolvedValue(campaign);
+
+    render(<ReceiptView id={7} />);
+
+    expect(await screen.findByRole('link', { name: hash })).toHaveAttribute(
+      'href',
+      `https://stellar.expert/explorer/testnet/tx/${hash}`,
+    );
+  });
+
+  it('shows no transaction row when the hash is unknown', async () => {
+    fetchReceipt.mockResolvedValue({ ...receipt, txHash: null });
+    fetchCampaign.mockResolvedValue(campaign);
+
+    render(<ReceiptView id={7} />);
+
+    expect(await screen.findByRole('heading', { name: 'Thank you for giving' })).toBeInTheDocument();
+    expect(screen.queryByText('Transaction')).not.toBeInTheDocument();
+  });
+
   it('shows a receipt error', async () => {
     fetchReceipt.mockRejectedValue(new Error('Receipt unavailable'));
 
