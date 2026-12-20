@@ -6,6 +6,10 @@ import { getDonationsReader } from '../services/donations.js';
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 const listQuery = z.object({
   status: z.enum(['active', 'closed', 'ended']).optional(),
+  q: z.string().max(200).optional(),
+});
+const donorParams = z.object({
+  address: z.string().regex(/^G[A-Z2-7]{55}$/, 'Expected a Stellar G address.'),
 });
 const recentQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -36,7 +40,17 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
     try {
       const reader = getDonationsReader();
       const all = await reader.listCampaigns();
-      const data = parsed.data.status ? all.filter((c) => c.status === parsed.data.status) : all;
+      const byStatus = parsed.data.status
+        ? all.filter((c) => c.status === parsed.data.status)
+        : all;
+      // Case-insensitive substring match on title and description. An empty q means no filter.
+      const term = parsed.data.q?.trim().toLowerCase() ?? '';
+      const data = term
+        ? byStatus.filter(
+            (c) =>
+              c.title.toLowerCase().includes(term) || c.description.toLowerCase().includes(term),
+          )
+        : byStatus;
       await reply.send({ data, total: data.length, contractId: reader.contractId });
     } catch (err: unknown) {
       unavailable(err, reply);
@@ -70,6 +84,30 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
     }
     try {
       const data = await getDonationsReader().recentReceipts(query.data.limit, params.data.id);
+      await reply.send({ data, total: data.length });
+    } catch (err: unknown) {
+      unavailable(err, reply);
+    }
+  });
+
+  /**
+   * Receipts for one Stellar donor address, newest first. Reads are scanned from
+   * the contract like the other lists, so only the most recent ~100 receipts are
+   * searched until the indexer replaces the scan (stellariq-data #17).
+   */
+  app.get('/v1/donors/:address/donations', async (request, reply) => {
+    const params = donorParams.safeParse(request.params);
+    const query = recentQuery.safeParse(request.query);
+    if (!params.success || !query.success) {
+      badRequest(reply, zodMessage((params.error ?? query.error) as z.ZodError));
+      return;
+    }
+    try {
+      const data = await getDonationsReader().recentReceipts(
+        query.data.limit,
+        undefined,
+        params.data.address,
+      );
       await reply.send({ data, total: data.length });
     } catch (err: unknown) {
       unavailable(err, reply);
