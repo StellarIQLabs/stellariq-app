@@ -1,10 +1,36 @@
-/** Typed SDK error carrying the API envelope and retry advice. */
-export class StellarIQError extends Error {
+/** Known API error code strings returned by the StellarIQ Give API. */
+export type ApiErrorCode =
+  | 'Network Error'
+  | 'Request Error'
+  | 'Bad Request'
+  | 'Unauthorized'
+  | 'Forbidden'
+  | 'Not Found'
+  | 'Conflict'
+  | 'Too Many Requests'
+  | 'Internal Server Error'
+  | (string & {});
+
+/** Shape of a typed API error. */
+export interface ApiError {
   readonly status: number;
-  readonly code: string;
+  readonly code: ApiErrorCode;
+  readonly message: string;
+  readonly retryable: boolean;
+}
+
+/** Type guard for `StellarIQError` instances. */
+export function isStellarIQError(err: unknown): err is StellarIQError {
+  return err instanceof StellarIQError;
+}
+
+/** Typed SDK error carrying the API envelope and retry advice. */
+export class StellarIQError extends Error implements ApiError {
+  readonly status: number;
+  readonly code: ApiErrorCode;
   readonly retryable: boolean;
 
-  constructor(status: number, code: string, message: string, retryable: boolean) {
+  constructor(status: number, code: ApiErrorCode, message: string, retryable: boolean) {
     super(message);
     this.name = 'StellarIQError';
     this.status = status;
