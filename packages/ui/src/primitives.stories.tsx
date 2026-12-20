@@ -34,7 +34,8 @@ export const LongValue: Story = {
 export const Tones: Story = {
   args: { label: 'Badge tones', value: '' },
   render: () => (
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <Badge tone="neutral">Neutral</Badge>
       <Badge tone="positive">Verified</Badge>
       <Badge tone="warning">Unverified</Badge>
       <Badge tone="accent">XLM/USDC</Badge>
@@ -49,6 +50,15 @@ export const SkeletonPreview: Story = {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 240 }}>
       <Skeleton width={160} height={20} radius={8} />
       <Skeleton width="100%" height={12} radius={4} />
+    </div>
+  ),
+};
+
+export const BadgeLongLabel: Story = {
+  args: { label: 'Badge long label', value: '' },
+  render: () => (
+    <div style={{ maxWidth: 160 }}>
+      <Badge tone="accent">Verified Humanitarian Relief Campaign</Badge>
     </div>
   ),
 };

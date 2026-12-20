@@ -7,6 +7,8 @@ export * from './Table.js';
 export * from './primitives.js';
 export * from './Tooltip.js';
 export * from './Link.js';
+export * from './ProgressBar.js';
+export * from './Dialog.js';
 export * from './charts.js';
 export * from './Toast.js';
 export * from './Input.js';

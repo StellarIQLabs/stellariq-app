@@ -5,7 +5,10 @@ const preview: Preview = {
   parameters: {
     backgrounds: {
       default: 'stellariq',
-      values: [{ name: 'stellariq', value: '#0a0e1a' }],
+      values: [
+        { name: 'stellariq', value: '#f3f5f3' },
+        { name: 'surface', value: '#ffffff' },
+      ],
     },
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
   },

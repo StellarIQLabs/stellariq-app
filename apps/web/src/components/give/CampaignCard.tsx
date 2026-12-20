@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Badge } from '@stellariq/ui';
 import { daysLeft, formatAmount, tokenSymbol, type Campaign } from '@/lib/donations';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@stellariq/ui';
 
 const STATUS_TONE = { active: 'positive', ended: 'warning', closed: 'neutral' } as const;
 
