@@ -15,10 +15,7 @@ export function Stat({ label, value, change, loading, error, hint }: StatProps) 
     <div className="flex flex-col gap-1">
       <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted">{label}</p>
       {loading ? (
-        <div
-          className="mt-1 h-8 w-28 animate-pulse rounded-md bg-surface-raised"
-          aria-label="Loading"
-        />
+        <Skeleton label="Loading" width={112} height={32} radius={6} className="mt-1" />
       ) : error ? (
         <p className="mt-1 text-sm text-negative">{error}</p>
       ) : (
@@ -102,6 +99,8 @@ export interface SkeletonProps {
   height?: number | string;
   radius?: number | string;
   className?: string;
+  /** Announced to screen readers when set; otherwise the skeleton is hidden from them. */
+  label?: string;
 }
 
 export function Skeleton({
@@ -109,10 +108,13 @@ export function Skeleton({
   height = 16,
   radius = 6,
   className,
+  label,
 }: SkeletonProps) {
   return (
     <div
-      aria-hidden="true"
+      role={label ? 'status' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : 'true'}
       className={clsx('animate-pulse bg-surface-raised', className)}
       style={{ width, height, borderRadius: radius }}
     />

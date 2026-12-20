@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Link as UiLink, Spinner } from '@stellariq/ui';
+import { Badge, Link as UiLink, Skeleton } from '@stellariq/ui';
 import {
   daysLeft,
   explorerUrl,
@@ -61,7 +61,16 @@ export function CampaignDetail({ id }: { id: number }) {
     );
   }
   if (!campaign) {
-    return <Spinner label="Loading campaign from Stellar…" />;
+    return (
+      <div className="space-y-6" aria-busy="true">
+        <span role="status" className="sr-only">
+          Loading campaign from Stellar…
+        </span>
+        <Skeleton height={36} width="60%" />
+        <Skeleton height={16} width="90%" />
+        <Skeleton height={220} radius={12} />
+      </div>
+    );
   }
 
   const symbol = tokenSymbol(campaign.token);
