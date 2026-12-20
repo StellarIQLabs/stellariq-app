@@ -10,7 +10,7 @@ const meta: Meta<typeof Button> = {
 export default meta;
 type Story = StoryObj<typeof Button>;
 
-export const Primary: Story = { args: { children: 'View market', variant: 'primary' } };
+export const Primary: Story = { args: { children: 'Donate now', variant: 'primary' } };
 export const Secondary: Story = { args: { children: 'Compare routes', variant: 'secondary' } };
 export const Ghost: Story = { args: { children: 'Cancel', variant: 'ghost' } };
-export const Loading: Story = { args: { children: 'Fetching quote', loading: true } };
+export const Loading: Story = { args: { children: 'Submitting', loading: true } };
