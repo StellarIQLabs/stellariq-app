@@ -25,6 +25,17 @@ DONATIONS_CONTRACT_ID=CBCHKIDRFJ4KO2DGJEP75NJPYN65YVD6QOVVHC5IU7PRTHGHW75OF2KX
 SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
 ```
 
+`TRUST_PROXY` (default `false`) tells Fastify to read the client address from
+`X-Forwarded-For`. Without it, every request behind a proxy appears to come
+from the proxy's IP, so all anonymous callers share one 60 requests per minute
+rate limit budget. Render sets it to `true` in `render.yaml`.
+
+Turn it on only when every request reaches the API through a proxy you
+control (Render, Railway, your own load balancer) that overwrites or appends
+`X-Forwarded-For`. If the API is reachable directly, leave it `false`: clients
+could then send any `X-Forwarded-For` value and pick their own rate limit
+bucket.
+
 Check it after a deploy:
 
 ```bash
