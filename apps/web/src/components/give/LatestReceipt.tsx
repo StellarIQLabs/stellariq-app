@@ -3,27 +3,33 @@
 import { useEffect, useState } from 'react';
 import { fetchCampaign, fetchRecentDonations, type Receipt } from '@/lib/donations';
 import { ReceiptCard } from './ReceiptCard';
+import { useHomeApiSection } from './HomeApiStatus';
 
 /** The most recent on-chain donation, shown as a receipt in the hero. */
 export function LatestReceipt() {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [title, setTitle] = useState<string | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  const { attempt, report } = useHomeApiSection('latest');
 
   useEffect(() => {
     const ctrl = new AbortController();
+    setFailed(false);
     fetchRecentDonations(1, ctrl.signal)
       .then(async ([latest]) => {
         if (!latest) return;
         setReceipt(latest);
         const campaign = await fetchCampaign(latest.campaignId, ctrl.signal);
         setTitle(campaign.title.replace(/^Demo:\s*/, ''));
+        report(false);
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) setFailed(true);
+        if (ctrl.signal.aborted) return;
+        setFailed(true);
+        report(true);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [attempt, report]);
 
   if (failed) return null;
   if (!receipt) {
