@@ -121,7 +121,9 @@ describe('donation routes', () => {
   it('returns 503 when the network is unreachable', async () => {
     setDonationsReader(new FakeReader(true));
     const app = await buildApp({ env: ENV });
-    assert.equal((await app.inject({ method: 'GET', url: '/v1/campaigns' })).statusCode, 503);
+    const res = await app.inject({ method: 'GET', url: '/v1/campaigns' });
+    assert.equal(res.statusCode, 503);
+    assert.equal(res.headers['retry-after'], '5');
     await app.close();
   });
 });
