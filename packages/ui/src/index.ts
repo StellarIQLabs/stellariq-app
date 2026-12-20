@@ -10,3 +10,4 @@ export * from './Link.js';
 export * from './charts.js';
 export * from './Toast.js';
 export * from './Input.js';
+export * from './Tabs.js';
