@@ -1,16 +1,41 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_MEMO_BYTES,
   daysLeft,
   formatAmount,
   formatDate,
+  fundWithFriendbot,
   memoBytes,
   timeAgo,
   toStroops,
   tokenSymbol,
 } from './donations';
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('donation helpers', () => {
+  it('accepts a successful Friendbot response', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fundWithFriendbot('GABC')).resolves.toBeUndefined();
+    expect(fetchMock).toHaveBeenCalledWith('https://friendbot.stellar.org/?addr=GABC');
+  });
+
+  it('treats Friendbot 400 as an already-funded account', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 400 }));
+
+    await expect(fundWithFriendbot('GABC')).resolves.toBeUndefined();
+  });
+
+  it('reports Friendbot server failures', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500 }));
+
+    await expect(fundWithFriendbot('GABC')).rejects.toThrow(
+      'Friendbot is unavailable right now. Try again in a minute.',
+    );
+  });
+
   it('converts decimal amounts to stroops', () => {
     expect(toStroops('10')).toBe(100_000_000n);
     expect(toStroops('2.5')).toBe(25_000_000n);

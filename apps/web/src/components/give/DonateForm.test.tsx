@@ -1,12 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { Campaign } from '@/lib/donations';
 import { DonateForm } from './DonateForm';
 
 const wallet = vi.hoisted(() => ({
   publicKey: 'GAXBAZZXGUOYGKQMUZDNI6SQQMEKVZX323CMLSOCUKVSH36XXDOV3MLV' as string | null,
   preloadWalletKit: vi.fn(),
+  buildDonateTransaction: vi.fn(),
+  signTransaction: vi.fn(),
+  submitDonation: vi.fn(),
 }));
+
+vi.mock('@/lib/donations', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/donations')>();
+  return {
+    ...actual,
+    buildDonateTransaction: wallet.buildDonateTransaction,
+    submitDonation: wallet.submitDonation,
+  };
+});
 
 vi.mock('@/hooks/useWallet', () => ({
   useWallet: () => ({
@@ -19,7 +31,7 @@ vi.mock('@/hooks/useWallet', () => ({
   }),
 }));
 vi.mock('@/lib/wallet', () => ({
-  StellarWallet: vi.fn(),
+  StellarWallet: vi.fn(() => ({ signTransaction: wallet.signTransaction })),
   preloadWalletKit: wallet.preloadWalletKit,
 }));
 
@@ -45,6 +57,72 @@ describe('DonateForm', () => {
   beforeEach(() => {
     wallet.publicKey = 'GAXBAZZXGUOYGKQMUZDNI6SQQMEKVZX323CMLSOCUKVSH36XXDOV3MLV';
     wallet.preloadWalletKit.mockClear();
+    wallet.buildDonateTransaction.mockReset();
+    wallet.signTransaction.mockReset();
+    wallet.submitDonation.mockReset();
+  });
+
+  it('shows each donation phase, then confirms success', async () => {
+    let finishBuild!: (value: { xdr: string; networkPassphrase: string }) => void;
+    let finishSign!: (value: { signedXdr: string }) => void;
+    let finishSubmit!: (value: { hash: string; receiptId: number | null }) => void;
+    wallet.buildDonateTransaction.mockReturnValue(
+      new Promise((resolve) => {
+        finishBuild = resolve;
+      }),
+    );
+    wallet.signTransaction.mockReturnValue(
+      new Promise((resolve) => {
+        finishSign = resolve;
+      }),
+    );
+    wallet.submitDonation.mockReturnValue(
+      new Promise((resolve) => {
+        finishSubmit = resolve;
+      }),
+    );
+    const onDonated = vi.fn();
+    render(<DonateForm campaign={base} onDonated={onDonated} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Donate' }));
+    expect(await screen.findByRole('button', { name: 'Preparing…' })).toBeDisabled();
+    expect(wallet.buildDonateTransaction).toHaveBeenCalledWith({
+      donor: wallet.publicKey,
+      campaignId: base.id,
+      amount: '25',
+      memo: '',
+    });
+
+    await act(async () =>
+      finishBuild({ xdr: 'unsigned-xdr', networkPassphrase: 'test-passphrase' }),
+    );
+    expect(screen.getByRole('button', { name: 'Confirm in your wallet…' })).toBeDisabled();
+    expect(wallet.signTransaction).toHaveBeenCalledWith('unsigned-xdr', 'test-passphrase');
+
+    await act(async () => finishSign({ signedXdr: 'signed-xdr' }));
+    expect(screen.getByRole('button', { name: 'Sending to Stellar…' })).toBeDisabled();
+    expect(wallet.submitDonation).toHaveBeenCalledWith('signed-xdr');
+
+    await act(async () => finishSubmit({ hash: 'transaction-hash', receiptId: 42 }));
+    expect(screen.getByRole('button', { name: 'Donate again' })).toBeEnabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Thank you! Your donation is on-chain.');
+    expect(screen.getByRole('link', { name: 'View receipt #42' })).toHaveAttribute(
+      'href',
+      '/receipts/42',
+    );
+    expect(onDonated).toHaveBeenCalledWith({ hash: 'transaction-hash', receiptId: 42 });
+  });
+
+  it('shows a donation error and returns to the idle button label', async () => {
+    wallet.buildDonateTransaction.mockRejectedValue(new Error('The campaign is closed.'));
+    render(<DonateForm campaign={base} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Donate' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The campaign is closed.');
+    expect(screen.getByRole('button', { name: 'Donate' })).toBeEnabled();
+    expect(wallet.signTransaction).not.toHaveBeenCalled();
+    expect(wallet.submitDonation).not.toHaveBeenCalled();
   });
 
   it('labels presets and the amount with the campaign token, not a hardcoded XLM', () => {
