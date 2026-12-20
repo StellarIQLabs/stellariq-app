@@ -40,15 +40,24 @@ export function Table<T>({
     return <p className="py-8 text-center text-sm text-muted">{emptyMessage}</p>;
   }
   return (
-    <div className={clsx('overflow-x-auto', className)}>
-      <table className="w-full border-collapse text-[13px] tabular-nums">
+    <div className={clsx('overflow-x-auto rounded-xl border border-border bg-surface shadow-card', className)}>
+      <table className="w-full border-collapse text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-border text-muted">
+          <tr className="border-b border-border bg-surface-raised/60 text-muted">
             {columns.map((col) => (
               <th
                 key={col.key}
+                aria-sort={
+                  col.sortable
+                    ? sortKey === col.key
+                      ? sortDir === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                    : undefined
+                }
                 className={clsx(
-                  'px-3 py-2 text-[10px] font-medium uppercase tracking-wider',
+                  'px-4 py-3 text-[11px] font-semibold uppercase tracking-wider',
                   alignClasses[col.align ?? 'left'],
                 )}
               >
@@ -68,13 +77,13 @@ export function Table<T>({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-border">
           {rows.map((row) => (
-            <tr key={keyOf(row)} className="border-b border-border/60 hover:bg-surface-raised/50">
+            <tr key={keyOf(row)} className="transition-colors hover:bg-background">
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={clsx('px-3 py-1.5', alignClasses[col.align ?? 'left'])}
+                  className={clsx('px-4 py-3', alignClasses[col.align ?? 'left'])}
                 >
                   {col.render(row)}
                 </td>
