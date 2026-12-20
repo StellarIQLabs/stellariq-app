@@ -6,3 +6,4 @@ export * from './Card.js';
 export * from './Table.js';
 export * from './primitives.js';
 export * from './charts.js';
+export * from './Tabs.js';
