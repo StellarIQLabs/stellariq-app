@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import type { ApiEnv } from './env.js';
@@ -15,12 +16,31 @@ export interface BuildAppOptions {
   env: ApiEnv;
 }
 
+/** Accepts a caller's x-request-id only when it is short and made of safe characters. */
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+
 /** Fastify application factory. Tests swap the donations reader through setDonationsReader. */
 export async function buildApp({ env }: BuildAppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: MAX_BODY_BYTES });
+  const app = Fastify({
+    logger: { level: env.logLevel },
+    bodyLimit: MAX_BODY_BYTES,
+    // Ignore Fastify's default 'request-id' header; use the validated x-request-id instead.
+    requestIdHeader: false,
+    genReqId: (req) => {
+      const incoming = req.headers['x-request-id'];
+      return typeof incoming === 'string' && REQUEST_ID_PATTERN.test(incoming)
+        ? incoming
+        : randomUUID();
+    },
+  });
 
   await app.register(cors, { origin: true });
   await registerSecurity(app);
+
+  // Runs for every response, including errors and 404s, and the id is in the logs via request.id.
+  app.addHook('onSend', async (request, reply) => {
+    void reply.header('x-request-id', request.id);
+  });
 
   app.setErrorHandler((err, _request, reply) => {
     app.log.error(err);
