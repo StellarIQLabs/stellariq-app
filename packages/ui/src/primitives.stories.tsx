@@ -22,6 +22,15 @@ export const ErrorState: Story = {
   args: { label: 'Trades', value: '-', error: 'Upstream data unavailable' },
 };
 
+export const LongValue: Story = {
+  args: {
+    label: 'Cumulative Protocol Settlement Volume',
+    value: '$1,234,567,890.1234567 USDC',
+    change: 14.82,
+    hint: 'Wraps cleanly on narrow containers',
+  },
+};
+
 export const Tones: Story = {
   args: { label: 'Badge tones', value: '' },
   render: () => (
