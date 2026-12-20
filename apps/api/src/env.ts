@@ -12,6 +12,8 @@ export interface ApiEnv {
   redisUrl: string | null;
   /** File path for persistent API key storage. Absent means in-memory only. */
   keyStorePath: string | null;
+  /** Allowed CORS origins from CORS_ORIGINS. Null means reflect every origin (unchanged default). */
+  corsOrigins: string[] | null;
 }
 
 function numberOr(name: string, fallback: number): number {
@@ -36,5 +38,15 @@ export function loadEnv(): ApiEnv {
     seedDevKeys: process.env['SEED_DEV_KEYS'] === 'true',
     redisUrl: process.env['REDIS_URL'] ?? null,
     keyStorePath: process.env['KEY_STORE_PATH'] ?? null,
+    corsOrigins: parseOrigins(process.env['CORS_ORIGINS']),
   };
+}
+
+/** Splits a comma separated origin list. Unset or blank means no allowlist (#60). */
+function parseOrigins(raw: string | undefined): string[] | null {
+  const origins = (raw ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin !== '');
+  return origins.length > 0 ? origins : null;
 }
