@@ -17,7 +17,7 @@ import { getWebEnv } from '@/lib/env';
 import { truncateKey } from '@/lib/wallet';
 import { DonateForm } from './DonateForm';
 import { DonationFeed } from './DonationFeed';
-import { ProgressBar } from './ProgressBar';
+import { ProgressBar } from '@stellariq/ui';
 
 const STATUS_TONE = { active: 'positive', ended: 'warning', closed: 'neutral' } as const;
 
