@@ -43,6 +43,8 @@ export interface Receipt {
   memo: string;
   timestamp: string;
   ledger: number;
+  /** Transaction hash, when the API knows it. */
+  txHash?: string | null;
 }
 
 export interface DonationStats {
