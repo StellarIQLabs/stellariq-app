@@ -17,7 +17,12 @@ export interface BuildAppOptions {
 
 /** Fastify application factory. Tests swap the donations reader through setDonationsReader. */
 export async function buildApp({ env }: BuildAppOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: MAX_BODY_BYTES });
+  const app = Fastify({
+    logger: { level: env.logLevel },
+    bodyLimit: MAX_BODY_BYTES,
+    // Off by default: X-Forwarded-For is only trusted behind a proxy you control.
+    trustProxy: env.trustProxy ?? false,
+  });
 
   await app.register(cors, { origin: true });
   await registerSecurity(app);
