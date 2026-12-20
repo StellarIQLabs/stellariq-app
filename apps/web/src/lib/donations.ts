@@ -122,6 +122,42 @@ export function daysLeft(deadlineIso: string, now = Date.now()): number {
   return Math.max(0, Math.ceil((new Date(deadlineIso).getTime() - now) / 86_400_000));
 }
 
+export interface XlmBalance {
+  /** Total XLM held by the account. */
+  total: number;
+  /** XLM above the minimum balance Stellar locks up, so what a donation can use. */
+  spendable: number;
+}
+
+interface HorizonAccount {
+  subentry_count: number;
+  balances: { asset_type: string; balance: string }[];
+}
+
+/**
+ * Reads a wallet's XLM balance from Horizon. Returns null when the account
+ * cannot be read; callers show nothing in that case.
+ */
+export async function fetchXlmBalance(
+  publicKey: string,
+  signal?: AbortSignal,
+): Promise<XlmBalance | null> {
+  const base = getWebEnv().horizonUrl.replace(/\/$/, '');
+  const res = await fetch(`${base}/accounts/${encodeURIComponent(publicKey)}`, {
+    headers: { accept: 'application/json' },
+    cache: 'no-store',
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok) return null;
+  const account = (await res.json()) as HorizonAccount;
+  const native = account.balances.find((b) => b.asset_type === 'native');
+  if (!native) return null;
+  const total = Number(native.balance);
+  // Base reserve of 0.5 XLM for each of the 2 base entries, plus 0.5 XLM per subentry.
+  const reserve = (2 + account.subentry_count) * 0.5;
+  return { total, spendable: Math.max(0, total - reserve) };
+}
+
 /** Gives a new testnet account 10,000 XLM from Friendbot so anyone can try a donation. */
 export async function fundWithFriendbot(publicKey: string): Promise<void> {
   const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(publicKey)}`);
