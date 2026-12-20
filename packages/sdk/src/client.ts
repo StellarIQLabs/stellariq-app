@@ -1,10 +1,36 @@
-/** Typed SDK error carrying the API envelope and retry advice. */
-export class StellarIQError extends Error {
+/** Known API error code strings returned by the StellarIQ Give API. */
+export type ApiErrorCode =
+  | 'Network Error'
+  | 'Request Error'
+  | 'Bad Request'
+  | 'Unauthorized'
+  | 'Forbidden'
+  | 'Not Found'
+  | 'Conflict'
+  | 'Too Many Requests'
+  | 'Internal Server Error'
+  | (string & {});
+
+/** Shape of a typed API error. */
+export interface ApiError {
   readonly status: number;
-  readonly code: string;
+  readonly code: ApiErrorCode;
+  readonly message: string;
+  readonly retryable: boolean;
+}
+
+/** Type guard for `StellarIQError` instances. */
+export function isStellarIQError(err: unknown): err is StellarIQError {
+  return err instanceof StellarIQError;
+}
+
+/** Typed SDK error carrying the API envelope and retry advice. */
+export class StellarIQError extends Error implements ApiError {
+  readonly status: number;
+  readonly code: ApiErrorCode;
   readonly retryable: boolean;
 
-  constructor(status: number, code: string, message: string, retryable: boolean) {
+  constructor(status: number, code: ApiErrorCode, message: string, retryable: boolean) {
     super(message);
     this.name = 'StellarIQError';
     this.status = status;
@@ -45,6 +71,34 @@ export interface RecentDonation {
   donor: string;
   amount: string;
   createdAt: string;
+}
+
+export interface CampaignRecord {
+  id: number;
+  title: string;
+  description: string;
+  creator: string;
+  beneficiary: string;
+  token: string;
+  goal: string;
+  raised: string;
+  progressPct: number;
+  deadline: string;
+  createdAt: string;
+  donorCount: number;
+  donationCount: number;
+  open: boolean;
+  status: 'active' | 'closed' | 'ended';
+}
+
+export interface ReceiptRecord {
+  id: number;
+  campaignId: number;
+  donor: string;
+  amount: string;
+  memo: string;
+  timestamp: string;
+  ledger: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 10000;
@@ -156,6 +210,22 @@ export class StellarIQClient {
       page: options?.page,
       limit: options?.limit,
     });
+  }
+
+  listCampaigns(query?: PageOptions): Promise<Paged<CampaignRecord>> {
+    return this.request('/v1/campaigns', query as Record<string, number | undefined>);
+  }
+
+  getCampaign(id: number): Promise<CampaignRecord> {
+    return this.request(`/v1/campaigns/${id}`);
+  }
+
+  listCampaignDonations(id: number, query?: PageOptions): Promise<Paged<ReceiptRecord>> {
+    return this.request(`/v1/campaigns/${id}/donations`, query as Record<string, number | undefined>);
+  }
+
+  getReceipt(id: number): Promise<ReceiptRecord> {
+    return this.request(`/v1/receipts/${id}`);
   }
 }
 

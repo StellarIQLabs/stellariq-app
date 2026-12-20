@@ -20,6 +20,10 @@ const client = new StellarIQClient({
 
 await client.health(); // { status, version, uptime }
 await client.ready(); // { status, version, checks: { contract: 'ok' } }
+await client.listCampaigns({ page: 1, limit: 10 });
+await client.getCampaign(1);
+await client.listCampaignDonations(1, { limit: 10 });
+await client.getReceipt(1);
 ```
 
 Campaign, receipt and statistics methods are tracked in issue #9. Until then,
