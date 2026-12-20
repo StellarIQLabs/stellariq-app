@@ -1,4 +1,4 @@
-import { describe, it } from 'node:test';
+import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { StellarIQClient, StellarIQError, isStellarIQError } from './client.js';
 
@@ -73,5 +73,39 @@ describe('StellarIQClient donation methods', () => {
       'http://api.test/v1/campaigns/42/donations?limit=5',
       'http://api.test/v1/receipts/7',
     ]);
+  });
+});
+
+const flushMicrotasks = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+describe('StellarIQClient Retry-After handling', () => {
+  it('waits for the Retry-After delay before retrying a 503', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+      let calls = 0;
+      const client = new StellarIQClient({
+        baseUrl: 'https://example.test',
+        fetchImpl: (async () => {
+          calls += 1;
+          return calls === 1
+            ? jsonResponse({ error: 'Service Unavailable', message: 'retry', statusCode: 503 }, 503, '5')
+            : jsonResponse({ totalAmount: '0', totalCount: 0, uniqueDonors: 0 });
+        }) as typeof fetch,
+      });
+
+      const pending = client.getDonationStats();
+      await flushMicrotasks();
+      assert.equal(calls, 1);
+
+      mock.timers.tick(4_999);
+      await flushMicrotasks();
+      assert.equal(calls, 1);
+
+      mock.timers.tick(1);
+      await pending;
+      assert.equal(calls, 2);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });
