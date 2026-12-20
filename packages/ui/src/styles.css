@@ -17,6 +17,21 @@
   color-scheme: light;
 }
 
+[data-theme="dark"] {
+  --siq-background: #0b1318;
+  --siq-surface: #121d24;
+  --siq-surface-raised: #192730;
+  --siq-border: #243540;
+  --siq-text: #edf3f0;
+  --siq-text-muted: #99a8b2;
+  --siq-accent: #18a88b;
+  --siq-positive: #1bc495;
+  --siq-negative: #e05d47;
+  --siq-warning: #e09b32;
+  --siq-highlight: #f2b441;
+  color-scheme: dark;
+}
+
 body {
   background-color: var(--siq-background);
   color: var(--siq-text);
