@@ -77,6 +77,29 @@ export function decimalToStroops(value: string): bigint {
   return BigInt(whole) * STROOPS + BigInt(`${frac}0000000`.slice(0, 7));
 }
 
+export const CAMPAIGN_SORTS = ['newest', 'raised', 'progress', 'deadline'] as const;
+export type CampaignSort = (typeof CAMPAIGN_SORTS)[number];
+
+/**
+ * Returns a sorted copy of the campaigns. `newest` is highest id first (the
+ * order the contract lists them in), `raised` is largest first, `progress` is
+ * highest percentage first, and `deadline` is soonest first. Ties fall back to
+ * newest.
+ */
+export function sortCampaigns(campaigns: Campaign[], sort: CampaignSort): Campaign[] {
+  const newest = (a: Campaign, b: Campaign): number => b.id - a.id;
+  const comparers: Record<CampaignSort, (a: Campaign, b: Campaign) => number> = {
+    newest,
+    raised: (a, b) => {
+      const diff = decimalToStroops(b.raised) - decimalToStroops(a.raised);
+      return diff > 0n ? 1 : diff < 0n ? -1 : newest(a, b);
+    },
+    progress: (a, b) => b.progressPct - a.progressPct || newest(a, b),
+    deadline: (a, b) => Date.parse(a.deadline) - Date.parse(b.deadline) || newest(a, b),
+  };
+  return [...campaigns].sort(comparers[sort]);
+}
+
 function toIso(seconds: bigint | number): string {
   return new Date(Number(seconds) * 1000).toISOString();
 }

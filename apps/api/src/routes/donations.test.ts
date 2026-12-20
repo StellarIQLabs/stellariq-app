@@ -184,9 +184,9 @@ async function getList(reader: DonationsReader, url: string) {
 describe('campaign pagination', () => {
   afterEach(() => setDonationsReader(null));
 
-  // Ids 1..25 in the order the reader returns them. Campaign 25 is closed.
+  // Ids 25..1, newest first, as the contract lists them. Campaign 25 is closed.
   const campaigns: Campaign[] = Array.from({ length: 25 }, (_, i) =>
-    mapCampaign(rawCampaign(i + 1, { open: i + 1 !== 25 }), 0),
+    mapCampaign(rawCampaign(25 - i, { open: 25 - i !== 25 }), 0),
   );
 
   it('defaults to page 1 with 20 items', async () => {
@@ -194,7 +194,7 @@ describe('campaign pagination', () => {
     assert.equal(res.statusCode, 200);
     const body = res.json() as { data: Campaign[]; page: number; limit: number; total: number };
     assert.equal(body.data.length, 20);
-    assert.equal(body.data[0]?.id, 1);
+    assert.equal(body.data[0]?.id, 25);
     assert.equal(body.page, 1);
     assert.equal(body.limit, 20);
     assert.equal(body.total, 25);
@@ -204,7 +204,7 @@ describe('campaign pagination', () => {
     const res = await getList(new ListReader(campaigns), '/v1/campaigns?page=2&limit=20');
     const body = res.json() as { data: Campaign[]; page: number; total: number };
     assert.equal(body.data.length, 5);
-    assert.equal(body.data[0]?.id, 21);
+    assert.equal(body.data[0]?.id, 5);
     assert.equal(body.page, 2);
     assert.equal(body.total, 25);
   });
@@ -245,5 +245,52 @@ describe('campaign pagination', () => {
       const res = await getList(new ListReader(campaigns), `/v1/campaigns?${query}`);
       assert.equal(res.statusCode, 400, query);
     }
+  });
+});
+
+describe('campaign sorting', () => {
+  afterEach(() => setDonationsReader(null));
+
+  const sortable: Campaign[] = [
+    mapCampaign(rawCampaign(1, { raised: 1_000_000_000n, deadline: 4_000_000_000n }), 0),
+    mapCampaign(rawCampaign(2, { raised: 3_000_000_000n, deadline: 4_300_000_000n }), 0),
+    mapCampaign(rawCampaign(3, { raised: 2_000_000_000n, deadline: 4_100_000_000n }), 0),
+    mapCampaign(
+      rawCampaign(4, { raised: 3_000_000_000n, goal: 6_000_000_000n, deadline: 4_200_000_000n }),
+      0,
+    ),
+  ];
+
+  const idsFor = async (query: string): Promise<number[]> => {
+    const res = await getList(new ListReader(sortable), `/v1/campaigns${query}`);
+    assert.equal(res.statusCode, 200, query);
+    return (res.json() as { data: Campaign[] }).data.map((c) => c.id);
+  };
+
+  it('defaults to newest first', async () => {
+    assert.deepEqual(await idsFor(''), [4, 3, 2, 1]);
+    assert.deepEqual(await idsFor('?sort=newest'), [4, 3, 2, 1]);
+  });
+
+  it('sorts by raised, largest first, with ties going to newest', async () => {
+    assert.deepEqual(await idsFor('?sort=raised'), [4, 2, 3, 1]);
+  });
+
+  it('sorts by progress, highest percentage first', async () => {
+    // Progress: 2 is 60%, 4 is 50%, 3 is 40%, 1 is 20%.
+    assert.deepEqual(await idsFor('?sort=progress'), [2, 4, 3, 1]);
+  });
+
+  it('sorts by deadline, soonest first', async () => {
+    assert.deepEqual(await idsFor('?sort=deadline'), [1, 3, 4, 2]);
+  });
+
+  it('applies sort before paging', async () => {
+    assert.deepEqual(await idsFor('?sort=deadline&limit=2&page=2'), [4, 2]);
+  });
+
+  it('rejects an unknown sort with 400', async () => {
+    const res = await getList(new ListReader(sortable), '/v1/campaigns?sort=oldest');
+    assert.equal(res.statusCode, 400);
   });
 });

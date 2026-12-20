@@ -1,13 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
-import { getDonationsReader } from '../services/donations.js';
+import { CAMPAIGN_SORTS, getDonationsReader, sortCampaigns } from '../services/donations.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 const MAX_PAGE_LIMIT = 100;
 const DEFAULT_PAGE_LIMIT = 20;
 const listQuery = z.object({
   status: z.enum(['active', 'closed', 'ended']).optional(),
+  sort: z.enum(CAMPAIGN_SORTS).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
 });
@@ -38,13 +39,14 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
       return;
     }
     try {
-      const { status, page, limit } = parsed.data;
+      const { status, sort, page, limit } = parsed.data;
       const reader = getDonationsReader();
       const all = await reader.listCampaigns();
       const matching = status ? all.filter((c) => c.status === status) : all;
+      const sorted = sortCampaigns(matching, sort);
       const start = (page - 1) * limit;
       await reply.send({
-        data: matching.slice(start, start + limit),
+        data: sorted.slice(start, start + limit),
         page,
         limit,
         total: matching.length,
