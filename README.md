@@ -188,3 +188,7 @@ on `main` only).
 ## License
 
 See [LICENSE](LICENSE).
+
+## Design Tokens
+
+Building `@stellariq/ui` writes the design palette and tokens to `packages/ui/dist/tokens.json` from `packages/ui/src/tokens.ts`.
