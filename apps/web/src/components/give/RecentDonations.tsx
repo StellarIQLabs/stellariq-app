@@ -7,6 +7,7 @@ import { DonationFeed } from './DonationFeed';
 export function RecentDonations() {
   const [receipts, setReceipts] = useState<Receipt[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -16,7 +17,12 @@ export function RecentDonations() {
         if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : 'Failed to load.');
       });
     return () => ctrl.abort();
-  }, []);
+  }, [attempt]);
 
-  return <DonationFeed receipts={receipts} error={error} />;
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
+
+  return <DonationFeed receipts={receipts} error={error} onRetry={retry} />;
 }
