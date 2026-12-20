@@ -47,3 +47,8 @@ The client retries 429 and 5xx responses with backoff that honours
 Keys are issued with `POST /v1/keys` (admin token required) and sent as
 `x-api-key`. Tiers `free`, `developer`, `pro` and `enterprise` allow 60, 600,
 6000 and 60000 requests per minute. Anonymous callers share the free budget by IP.
+
+## Examples
+
+- [list-campaigns.mjs](./examples/list-campaigns.mjs)
+- [watch-donations.mjs](./examples/watch-donations.mjs)
