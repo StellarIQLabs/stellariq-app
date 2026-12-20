@@ -96,3 +96,25 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
     </div>
   );
 }
+
+export interface SkeletonProps {
+  width?: number | string;
+  height?: number | string;
+  radius?: number | string;
+  className?: string;
+}
+
+export function Skeleton({
+  width = '100%',
+  height = 16,
+  radius = 6,
+  className,
+}: SkeletonProps) {
+  return (
+    <div
+      aria-hidden="true"
+      className={clsx('animate-pulse bg-surface-raised', className)}
+      style={{ width, height, borderRadius: radius }}
+    />
+  );
+}

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@stellariq/ui';
+import { Button, Input } from '@stellariq/ui';
 import { usePreloadWalletKit } from '@/hooks/usePreloadWalletKit';
 import { useWallet } from '@/hooks/useWallet';
 import {
@@ -134,28 +134,22 @@ export function DonateForm({
           className="h-12 rounded-lg border border-border bg-background px-4 font-mono text-base focus:border-accent"
         />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium">Message (optional, public)</span>
-        <input
-          value={memo}
-          onChange={(e) => setMemo(e.target.value)}
-          placeholder="Good luck with the project!"
-          aria-invalid={memoTooLong}
-          aria-describedby="memo-counter"
-          className={`h-12 rounded-lg border bg-background px-4 focus:border-accent ${
-            memoTooLong ? 'border-negative' : 'border-border'
-          }`}
-        />
-        <span
-          id="memo-counter"
-          aria-live="polite"
-          className={`text-xs ${memoTooLong ? 'text-negative' : 'text-muted'}`}
-        >
-          {memoTooLong
+      <Input
+        label="Message (optional, public)"
+        value={memo}
+        onChange={(e) => setMemo(e.target.value)}
+        placeholder="Good luck with the project!"
+        error={
+          memoTooLong
             ? `Too long: ${bytes - MAX_MEMO_BYTES} bytes over the ${MAX_MEMO_BYTES} byte limit.`
-            : `${MAX_MEMO_BYTES - bytes} bytes left. Emoji and accented letters use more than one.`}
-        </span>
-      </label>
+            : undefined
+        }
+        hint={
+          memoTooLong
+            ? undefined
+            : `${MAX_MEMO_BYTES - bytes} bytes left. Emoji and accented letters use more than one.`
+        }
+      />
 
       {!publicKey ? (
         <div className="flex flex-col gap-2">
