@@ -57,8 +57,11 @@ export interface DonationsReader {
   listCampaigns(): Promise<Campaign[]>;
   getCampaign(id: number): Promise<Campaign | null>;
   getReceipt(id: number): Promise<Receipt | null>;
-  /** Most recent receipts, newest first, optionally for one campaign. */
-  recentReceipts(limit: number, campaignId?: number): Promise<Receipt[]>;
+  /**
+   * Most recent receipts, newest first, optionally for one campaign and/or one
+   * donor address. Only the most recent ~100 receipts are scanned.
+   */
+  recentReceipts(limit: number, campaignId?: number, donor?: string): Promise<Receipt[]>;
   stats(): Promise<DonationStats>;
 }
 
@@ -233,7 +236,7 @@ export class SorobanDonationsReader implements DonationsReader {
     });
   }
 
-  async recentReceipts(limit: number, campaignId?: number): Promise<Receipt[]> {
+  async recentReceipts(limit: number, campaignId?: number, donor?: string): Promise<Receipt[]> {
     const total = await this.receiptCount();
     const out: Receipt[] = [];
     // Receipts are sequential; walk back in small batches until we have enough.
@@ -241,7 +244,11 @@ export class SorobanDonationsReader implements DonationsReader {
       const ids = Array.from({ length: Math.min(10, next) }, (_, i) => next - i);
       const batch = await Promise.all(ids.map((id) => this.getReceipt(id)));
       for (const r of batch) {
-        if (r && (campaignId === undefined || r.campaignId === campaignId)) {
+        if (
+          r &&
+          (campaignId === undefined || r.campaignId === campaignId) &&
+          (donor === undefined || r.donor === donor)
+        ) {
           out.push(r);
         }
       }
