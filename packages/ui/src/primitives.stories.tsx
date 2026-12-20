@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { Stat, Badge } from './primitives.js';
+import { Stat, Badge, Skeleton } from './primitives.js';
 
 const meta: Meta<typeof Stat> = {
   title: 'Primitives/Stat',
@@ -39,6 +39,16 @@ export const Tones: Story = {
       <Badge tone="warning">Unverified</Badge>
       <Badge tone="accent">XLM/USDC</Badge>
       <Badge tone="negative">-2.14%</Badge>
+    </div>
+  ),
+};
+
+export const SkeletonPreview: Story = {
+  args: { label: 'Skeleton', value: '' },
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: 240 }}>
+      <Skeleton width={160} height={20} radius={8} />
+      <Skeleton width="100%" height={12} radius={4} />
     </div>
   ),
 };
