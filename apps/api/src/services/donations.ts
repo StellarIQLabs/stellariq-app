@@ -100,6 +100,48 @@ export function sortCampaigns(campaigns: Campaign[], sort: CampaignSort): Campai
   return [...campaigns].sort(comparers[sort]);
 }
 
+/** Most recent receipts requested for a campaign's gift summary. */
+export const GIFT_SUMMARY_WINDOW = 100;
+
+export interface GiftSummary {
+  /** Always `latest_receipts`: the figures cover the most recent receipts only. */
+  scope: 'latest_receipts';
+  /** The number of most recent receipts requested. */
+  receiptWindow: number;
+  /** Receipts counted in this summary. */
+  donationCount: number;
+  total: string;
+  /** Null when there are no receipts. Truncated to 7 decimals. */
+  average: string | null;
+  /** Null when there are no receipts. */
+  largest: string | null;
+}
+
+/** Summarises receipts that the caller has already limited to the latest window. */
+export function summarizeGifts(
+  receipts: Receipt[],
+  receiptWindow: number = GIFT_SUMMARY_WINDOW,
+): GiftSummary {
+  let total = 0n;
+  let largest: bigint | null = null;
+  for (const receipt of receipts) {
+    const amount = decimalToStroops(receipt.amount);
+    total += amount;
+    if (largest === null || amount > largest) {
+      largest = amount;
+    }
+  }
+  const count = BigInt(receipts.length);
+  return {
+    scope: 'latest_receipts',
+    receiptWindow,
+    donationCount: receipts.length,
+    total: stroopsToDecimal(total),
+    average: count === 0n ? null : stroopsToDecimal(total / count),
+    largest: largest === null ? null : stroopsToDecimal(largest),
+  };
+}
+
 function toIso(seconds: bigint | number): string {
   return new Date(Number(seconds) * 1000).toISOString();
 }

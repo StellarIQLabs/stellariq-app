@@ -107,6 +107,30 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           },
         },
       },
+      '/v1/campaigns/{id}/stats': {
+        get: {
+          tags: ['donations'],
+          summary: 'Gift summary for one campaign',
+          description:
+            'Donation count, total, average and largest gift, computed from the most recent receipts only (scope: latest_receipts).',
+          parameters: [
+            {
+              name: 'id',
+              in: 'path',
+              required: true,
+              schema: { type: 'integer', minimum: 1 },
+              example: 1,
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Gift summary covering the latest receipts',
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+            ...errorResponses(),
+          },
+        },
+      },
       '/v1/campaigns/{id}/donations': {
         get: {
           tags: ['donations'],

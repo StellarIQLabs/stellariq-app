@@ -1,7 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
-import { CAMPAIGN_SORTS, getDonationsReader, sortCampaigns } from '../services/donations.js';
+import {
+  CAMPAIGN_SORTS,
+  GIFT_SUMMARY_WINDOW,
+  getDonationsReader,
+  sortCampaigns,
+  summarizeGifts,
+} from '../services/donations.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
 const MAX_PAGE_LIMIT = 100;
@@ -70,6 +76,29 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
         return;
       }
       await reply.send(campaign);
+    } catch (err: unknown) {
+      unavailable(err, reply);
+    }
+  });
+
+  app.get('/v1/campaigns/:id/stats', async (request, reply) => {
+    const parsed = idParams.safeParse(request.params);
+    if (!parsed.success) {
+      badRequest(reply, zodMessage(parsed.error));
+      return;
+    }
+    try {
+      const reader = getDonationsReader();
+      const campaign = await reader.getCampaign(parsed.data.id);
+      if (!campaign) {
+        notFound(reply, `Unknown campaign ${parsed.data.id}.`);
+        return;
+      }
+      const receipts = await reader.recentReceipts(GIFT_SUMMARY_WINDOW, campaign.id);
+      await reply.send({
+        campaignId: campaign.id,
+        ...summarizeGifts(receipts, GIFT_SUMMARY_WINDOW),
+      });
     } catch (err: unknown) {
       unavailable(err, reply);
     }

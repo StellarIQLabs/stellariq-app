@@ -294,3 +294,66 @@ describe('campaign sorting', () => {
     assert.equal(res.statusCode, 400);
   });
 });
+
+class GiftReader extends ListReader {
+  constructor(private readonly receipts: Receipt[]) {
+    super([campaign]);
+  }
+  override async recentReceipts(limit: number, campaignId?: number): Promise<Receipt[]> {
+    return this.receipts
+      .filter((r) => campaignId === undefined || r.campaignId === campaignId)
+      .slice(0, limit);
+  }
+}
+
+const gift = (amount: string, campaignId = 1): Receipt => ({ ...receipt, amount, campaignId });
+
+async function getStats(reader: DonationsReader, id: string) {
+  setDonationsReader(reader);
+  const app = await buildApp({ env: ENV });
+  const res = await app.inject({ method: 'GET', url: `/v1/campaigns/${id}/stats` });
+  await app.close();
+  return res;
+}
+
+describe('campaign gift stats', () => {
+  afterEach(() => setDonationsReader(null));
+
+  it('returns empty figures when a campaign has no receipts', async () => {
+    const res = await getStats(new GiftReader([]), '1');
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.json(), {
+      campaignId: 1,
+      scope: 'latest_receipts',
+      receiptWindow: 100,
+      donationCount: 0,
+      total: '0',
+      average: null,
+      largest: null,
+    });
+  });
+
+  it('summarises a single donation', async () => {
+    const res = await getStats(new GiftReader([receipt]), '1');
+    const body = res.json() as Record<string, unknown>;
+    assert.equal(body['donationCount'], 1);
+    assert.equal(body['total'], '125');
+    assert.equal(body['average'], '125');
+    assert.equal(body['largest'], '125');
+    assert.equal(body['scope'], 'latest_receipts');
+  });
+
+  it('summarises several donations for one campaign only', async () => {
+    const reader = new GiftReader([gift('1'), gift('100', 2), gift('2.5'), gift('0.5')]);
+    const body = (await getStats(reader, '1')).json() as Record<string, unknown>;
+    assert.equal(body['donationCount'], 3);
+    assert.equal(body['total'], '4');
+    assert.equal(body['average'], '1.3333333');
+    assert.equal(body['largest'], '2.5');
+  });
+
+  it('404s for an unknown campaign and 400s for a bad id', async () => {
+    assert.equal((await getStats(new GiftReader([]), '9')).statusCode, 404);
+    assert.equal((await getStats(new GiftReader([]), 'abc')).statusCode, 400);
+  });
+});
