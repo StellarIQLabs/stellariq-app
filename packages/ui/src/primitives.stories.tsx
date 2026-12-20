@@ -25,11 +25,21 @@ export const ErrorState: Story = {
 export const Tones: Story = {
   args: { label: 'Badge tones', value: '' },
   render: () => (
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <Badge tone="neutral">Neutral</Badge>
       <Badge tone="positive">Verified</Badge>
       <Badge tone="warning">Unverified</Badge>
       <Badge tone="accent">XLM/USDC</Badge>
       <Badge tone="negative">-2.14%</Badge>
+    </div>
+  ),
+};
+
+export const BadgeLongLabel: Story = {
+  args: { label: 'Badge long label', value: '' },
+  render: () => (
+    <div style={{ maxWidth: 160 }}>
+      <Badge tone="accent">Verified Humanitarian Relief Campaign</Badge>
     </div>
   ),
 };
