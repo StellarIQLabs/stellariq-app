@@ -1,22 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Stat } from '@stellariq/ui';
 import { fetchDonationStats, formatAmount, type DonationStats } from '@/lib/donations';
+import { useRefreshWhileVisible } from '@/hooks/useRefreshWhileVisible';
 
 export function GiveStats() {
   const [stats, setStats] = useState<DonationStats | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    const ctrl = new AbortController();
-    fetchDonationStats(ctrl.signal)
-      .then(setStats)
+  const load = useCallback((signal: AbortSignal) => {
+    fetchDonationStats(signal)
+      .then((next) => {
+        setStats(next);
+        setError(undefined);
+      })
       .catch(() => {
-        if (!ctrl.signal.aborted) setError('unavailable');
+        if (!signal.aborted) setError('unavailable');
       });
-    return () => ctrl.abort();
   }, []);
+  useRefreshWhileVisible(load);
 
   const loading = !stats && !error;
   const items: [string, string][] = [
