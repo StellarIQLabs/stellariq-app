@@ -3,20 +3,28 @@
 import { useEffect, useState } from 'react';
 import { Stat } from '@stellariq/ui';
 import { fetchDonationStats, formatAmount, type DonationStats } from '@/lib/donations';
+import { useHomeApiSection } from './HomeApiStatus';
 
 export function GiveStats() {
   const [stats, setStats] = useState<DonationStats | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
+  const { attempt, report } = useHomeApiSection('stats');
 
   useEffect(() => {
     const ctrl = new AbortController();
+    setError(undefined);
     fetchDonationStats(ctrl.signal)
-      .then(setStats)
+      .then((s) => {
+        setStats(s);
+        report(false);
+      })
       .catch(() => {
-        if (!ctrl.signal.aborted) setError('unavailable');
+        if (ctrl.signal.aborted) return;
+        setError('unavailable');
+        report(true);
       });
     return () => ctrl.abort();
-  }, []);
+  }, [attempt, report]);
 
   const loading = !stats && !error;
   const items: [string, string][] = [
