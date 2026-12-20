@@ -5,6 +5,8 @@ export * from './Button.js';
 export * from './Card.js';
 export * from './Table.js';
 export * from './primitives.js';
+export * from './Tooltip.js';
+export * from './Link.js';
 export * from './charts.js';
 export * from './Toast.js';
 export * from './Input.js';

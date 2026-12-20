@@ -22,6 +22,23 @@ export const colors = {
   ink: '#0b1620',
 } as const;
 
+export const darkColors = {
+  background: '#0b1318',
+  surface: '#121d24',
+  surfaceRaised: '#192730',
+  border: '#243540',
+  text: '#edf3f0',
+  textMuted: '#99a8b2',
+  accent: '#18a88b',
+  accentSoft: 'rgba(24, 168, 139, 0.16)',
+  cyan: '#3cb3ca',
+  positive: '#1bc495',
+  negative: '#e05d47',
+  warning: '#e09b32',
+  highlight: '#f2b441',
+  ink: '#060c10',
+} as const;
+
 export const radii = {
   sm: '6px',
   md: '10px',

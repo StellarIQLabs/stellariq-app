@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Spinner } from '@stellariq/ui';
+import { Link as UiLink, Spinner } from '@stellariq/ui';
 import {
   explorerUrl,
   fetchCampaign,
@@ -73,28 +73,24 @@ export function ReceiptView({ id }: { id: number }) {
             <span className="font-mono">{formatAmount(receipt.amount)}</span>
           </Detail>
           <Detail label="Donor">
-            <a
+            <UiLink
               href={explorerUrl('account', receipt.donor)}
-              target="_blank"
-              rel="noreferrer"
               className="break-all font-mono text-accent hover:underline"
             >
               {receipt.donor}
-            </a>
+            </UiLink>
           </Detail>
           <Detail label="Date">{formatDate(receipt.timestamp)}</Detail>
           <Detail label="Ledger">
             <span className="font-mono">{receipt.ledger}</span>
           </Detail>
           <Detail label="Contract">
-            <a
+            <UiLink
               href={explorerUrl('contract', contractId)}
-              target="_blank"
-              rel="noreferrer"
               className="break-all font-mono text-accent hover:underline"
             >
               {contractId}
-            </a>
+            </UiLink>
           </Detail>
         </dl>
 

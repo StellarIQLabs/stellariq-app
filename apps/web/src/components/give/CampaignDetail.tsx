@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Spinner } from '@stellariq/ui';
+import { Badge, Link as UiLink, Spinner } from '@stellariq/ui';
 import {
   daysLeft,
   explorerUrl,
@@ -172,15 +172,13 @@ function Row({
     <div className="flex flex-wrap items-center justify-between gap-2 py-3">
       <dt className="text-muted">{label}</dt>
       <dd>
-        <a
+        <UiLink
           href={href}
-          target="_blank"
-          rel="noreferrer"
           className="font-mono font-medium text-accent hover:underline"
           title={value}
         >
           {text ?? truncateKey(value)}
-        </a>
+        </UiLink>
       </dd>
     </div>
   );
