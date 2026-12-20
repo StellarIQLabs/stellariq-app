@@ -6,4 +6,5 @@ export * from './Card.js';
 export * from './Table.js';
 export * from './primitives.js';
 export * from './ProgressBar.js';
+export * from './Dialog.js';
 export * from './charts.js';
