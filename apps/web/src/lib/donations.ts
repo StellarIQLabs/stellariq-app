@@ -53,12 +53,37 @@ export interface DonationStats {
   totalRaised: string;
 }
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+/** How long a successful GET response is reused before the API is asked again. */
+export const CACHE_TTL_MS = 15_000;
+
+interface CacheEntry {
+  expiresAt: number;
+  request: Promise<unknown>;
+}
+
+const responseCache = new Map<string, CacheEntry>();
+
+/** Drops every cached read so the next call goes to the API. Called after a donation. */
+export function invalidateDonationCache(): void {
+  responseCache.clear();
+}
+
+/** Rejects with AbortError when the caller's signal fires; the shared request keeps running. */
+function untilAborted<T>(request: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return request;
+  if (signal.aborted) return Promise.reject(new DOMException('Aborted', 'AbortError'));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(new DOMException('Aborted', 'AbortError'));
+    signal.addEventListener('abort', onAbort, { once: true });
+    request.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+  });
+}
+
+async function fetchJson<T>(path: string): Promise<T> {
   const base = getWebEnv().apiBaseUrl.replace(/\/$/, '');
   const res = await fetch(`${base}${path}`, {
     headers: { accept: 'application/json' },
     cache: 'no-store',
-    ...(signal ? { signal } : {}),
   });
   if (!res.ok) {
     throw new Error(
@@ -68,6 +93,24 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     );
   }
   return (await res.json()) as T;
+}
+
+/**
+ * Reads through a 15 second in-memory cache. Concurrent callers share one
+ * request, and failed requests are not cached.
+ */
+function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const now = Date.now();
+  const hit = responseCache.get(path);
+  if (hit && hit.expiresAt > now) {
+    return untilAborted(hit.request as Promise<T>, signal);
+  }
+  const request = fetchJson<T>(path);
+  responseCache.set(path, { expiresAt: now + CACHE_TTL_MS, request });
+  request.catch(() => {
+    if (responseCache.get(path)?.request === request) responseCache.delete(path);
+  });
+  return untilAborted(request, signal);
 }
 
 export const fetchCampaigns = (signal?: AbortSignal) =>
@@ -198,8 +241,16 @@ export interface DonateResult {
   receiptId: number | null;
 }
 
-/** Submits a wallet-signed donation and waits for its receipt id. */
+/** Submits a wallet-signed donation and waits for its receipt id. Cached reads are cleared either way. */
 export async function submitDonation(signedXdr: string): Promise<DonateResult> {
+  try {
+    return await sendDonation(signedXdr);
+  } finally {
+    invalidateDonationCache();
+  }
+}
+
+async function sendDonation(signedXdr: string): Promise<DonateResult> {
   const env = getWebEnv();
   const server = new rpc.Server(env.sorobanRpcUrl);
   const { passphrase } = await server.getNetwork();
