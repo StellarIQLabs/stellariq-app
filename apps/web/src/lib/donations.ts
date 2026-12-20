@@ -7,6 +7,15 @@ import {
   scValToNative,
 } from '@stellar/stellar-sdk';
 import { getWebEnv } from './env';
+import {
+  MAX_MEMO_BYTES,
+  buildDonateArgs,
+  memoBytes,
+  toStroops,
+  type DonateInput,
+} from '@stellariq/sdk';
+
+export { MAX_MEMO_BYTES, buildDonateArgs, memoBytes, toStroops, type DonateInput };
 
 export interface Campaign {
   id: number;
@@ -76,15 +85,7 @@ export const fetchDonationStats = (signal?: AbortSignal) =>
 export const fetchReceipt = (id: number, signal?: AbortSignal) =>
   get<Receipt>(`/v1/receipts/${id}`, signal);
 
-/** Whole-unit decimal string to i128 stroops (7 decimals). */
-export function toStroops(amount: string): bigint {
-  const trimmed = amount.trim();
-  if (!/^\d+(\.\d{1,7})?$/.test(trimmed)) {
-    throw new Error('Enter an amount like 10 or 2.5 (up to 7 decimals).');
-  }
-  const [whole = '0', frac = ''] = trimmed.split('.');
-  return BigInt(whole) * 10_000_000n + BigInt(`${frac}0000000`.slice(0, 7));
-}
+// toStroops moved to @stellariq/sdk
 
 export function formatAmount(value: string, symbol = 'XLM', locale?: string): string {
   const n = Number(value);
@@ -129,12 +130,7 @@ export async function fundWithFriendbot(publicKey: string): Promise<void> {
   }
 }
 
-/** The contract's memo limit. Soroban counts String length in bytes, not characters. */
-export const MAX_MEMO_BYTES = 280;
-
-export function memoBytes(memo: string): number {
-  return new TextEncoder().encode(memo).length;
-}
+// MAX_MEMO_BYTES and memoBytes moved to @stellariq/sdk
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago", then a locale date. */
 export function timeAgo(iso: string, now = Date.now(), locale?: string): string {
@@ -151,12 +147,7 @@ export function timeAgo(iso: string, now = Date.now(), locale?: string): string 
   });
 }
 
-export interface DonateInput {
-  donor: string;
-  campaignId: number;
-  amount: string;
-  memo: string;
-}
+// DonateInput moved to @stellariq/sdk
 
 /**
  * Builds and prepares (simulates, adds footprint and fees) an unsigned
