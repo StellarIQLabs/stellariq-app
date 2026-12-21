@@ -1,4 +1,5 @@
-import type { FastifyInstance } from 'fastify';
+import { createHash } from 'node:crypto';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
 import { getDonationsReader } from '../services/donations.js';
@@ -14,6 +15,38 @@ const donorParams = z.object({
 const recentQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
+
+/** Weak ETag over the serialized body (#59). */
+function etagOf(body: string): string {
+  return `W/"${createHash('sha256').update(body).digest('base64url')}"`;
+}
+
+/** True when an If-None-Match header names this ETag, using weak comparison. */
+function etagMatches(ifNoneMatch: string, etag: string): boolean {
+  const target = etag.replace(/^W\//, '');
+  return ifNoneMatch.split(',').some((part) => {
+    const candidate = part.trim();
+    return candidate === '*' || candidate.replace(/^W\//, '') === target;
+  });
+}
+
+/** Sends a JSON payload with an ETag, answering 304 when the client already has it (#59). */
+async function sendConditional(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  payload: unknown,
+): Promise<void> {
+  const body = JSON.stringify(payload);
+  const etag = etagOf(body);
+  reply.header('ETag', etag);
+  const ifNoneMatch = request.headers['if-none-match'];
+  if (typeof ifNoneMatch === 'string' && etagMatches(ifNoneMatch, etag)) {
+    await reply.code(304).send();
+    return;
+  }
+  reply.header('Content-Type', 'application/json; charset=utf-8');
+  await reply.send(body);
+}
 
 /**
  * StellarIQ Give endpoints. Campaign and receipt data is read live from the
@@ -84,7 +117,7 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
     }
     try {
       const data = await getDonationsReader().recentReceipts(query.data.limit, params.data.id);
-      await reply.send({ data, total: data.length });
+      await sendConditional(request, reply, { data, total: data.length });
     } catch (err: unknown) {
       unavailable(err, reply);
     }
@@ -122,15 +155,15 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
     }
     try {
       const data = await getDonationsReader().recentReceipts(query.data.limit);
-      await reply.send({ data, total: data.length });
+      await sendConditional(request, reply, { data, total: data.length });
     } catch (err: unknown) {
       unavailable(err, reply);
     }
   });
 
-  app.get('/v1/donations/stats', async (_request, reply) => {
+  app.get('/v1/donations/stats', async (request, reply) => {
     try {
-      await reply.send(await getDonationsReader().stats());
+      await sendConditional(request, reply, await getDonationsReader().stats());
     } catch (err: unknown) {
       unavailable(err, reply);
     }
@@ -148,7 +181,7 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
         notFound(reply, `Unknown receipt ${parsed.data.id}.`);
         return;
       }
-      await reply.send(receipt);
+      await sendConditional(request, reply, receipt);
     } catch (err: unknown) {
       unavailable(err, reply);
     }

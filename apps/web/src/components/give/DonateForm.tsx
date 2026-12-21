@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Input } from '@stellariq/ui';
 import { usePreloadWalletKit } from '@/hooks/usePreloadWalletKit';
 import { useWallet } from '@/hooks/useWallet';
@@ -17,6 +17,7 @@ import {
   type DonateResult,
 } from '@/lib/donations';
 import { StellarWallet } from '@/lib/wallet';
+import { isValidAmount, readLastAmount, writeLastAmount } from '@/lib/lastAmount';
 
 const PRESETS = ['10', '25', '100'];
 
@@ -45,6 +46,12 @@ export function DonateForm({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DonateResult | null>(null);
   const [funding, setFunding] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // Read the remembered amount after mount so server and client render the same first frame (#51).
+  useEffect(() => {
+    setAmount(readLastAmount());
+  }, []);
 
   if (campaign.status !== 'active') {
     return (
@@ -59,6 +66,22 @@ export function DonateForm({
   const bytes = memoBytes(memo);
   const memoTooLong = bytes > MAX_MEMO_BYTES;
   const busy = phase === 'building' || phase === 'signing' || phase === 'submitting';
+
+  // Native <dialog> traps focus while open and closes on Escape (#50).
+  function openConfirm() {
+    setError(null);
+    dialogRef.current?.showModal();
+  }
+
+  function closeConfirm() {
+    dialogRef.current?.close();
+  }
+
+  function confirmAndDonate() {
+    closeConfirm();
+    writeLastAmount(amount);
+    void donate();
+  }
 
   async function donate() {
     if (!publicKey) return;
@@ -164,8 +187,8 @@ export function DonateForm({
         <div className="flex flex-col gap-2">
           <Button
             size="lg"
-            disabled={busy || memoTooLong}
-            onClick={() => void donate()}
+            disabled={busy || memoTooLong || !isValidAmount(amount)}
+            onClick={openConfirm}
           >
             {PHASE_LABEL[phase]}
           </Button>
@@ -198,6 +221,45 @@ export function DonateForm({
           </a>
         </div>
       )}
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="confirm-donation-title"
+        onCancel={closeConfirm}
+        className="w-full max-w-md rounded-xl border border-border bg-surface p-6 text-text shadow-card backdrop:bg-black/40"
+      >
+        <h3 id="confirm-donation-title" className="text-xl font-extrabold">
+          Confirm your donation
+        </h3>
+        <dl className="mt-4 grid gap-3 text-sm">
+          <div>
+            <dt className="font-medium text-muted">Campaign</dt>
+            <dd>{campaign.title}</dd>
+          </div>
+          <div>
+            <dt className="font-medium text-muted">Amount</dt>
+            <dd className="font-mono">
+              {amount} {symbol}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-muted">Message</dt>
+            <dd>{memo.trim() === '' ? 'None' : memo}</dd>
+          </div>
+          <div>
+            <dt className="font-medium text-muted">Beneficiary</dt>
+            <dd className="break-all font-mono">{campaign.beneficiary}</dd>
+          </div>
+        </dl>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={closeConfirm}>
+            Cancel
+          </Button>
+          <Button onClick={confirmAndDonate} disabled={!isValidAmount(amount)}>
+            Confirm and sign
+          </Button>
+        </div>
+      </dialog>
     </div>
   );
 }

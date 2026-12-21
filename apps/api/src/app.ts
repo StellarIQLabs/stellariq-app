@@ -19,7 +19,8 @@ export interface BuildAppOptions {
 export async function buildApp({ env }: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: { level: env.logLevel }, bodyLimit: MAX_BODY_BYTES });
 
-  await app.register(cors, { origin: true });
+  // CORS_ORIGINS restricts browser origins; unset keeps the reflect-all default (#60).
+  await app.register(cors, { origin: env.corsOrigins ?? true });
   await registerSecurity(app);
 
   app.setErrorHandler((err, _request, reply) => {
