@@ -124,4 +124,32 @@ describe('donation routes', () => {
     assert.equal((await app.inject({ method: 'GET', url: '/v1/campaigns' })).statusCode, 503);
     await app.close();
   });
+
+  it('filters campaigns by a case-insensitive search query', async () => {
+    setDonationsReader(new FakeReader());
+    const app = await buildApp({ env: ENV });
+    const hit = await app.inject({ method: 'GET', url: '/v1/campaigns?q=WATER' });
+    assert.equal((hit.json() as { total: number }).total, 1);
+    const description = await app.inject({ method: 'GET', url: '/v1/campaigns?q=borehole' });
+    assert.equal((description.json() as { total: number }).total, 1);
+    const miss = await app.inject({ method: 'GET', url: '/v1/campaigns?q=zzz' });
+    assert.equal((miss.json() as { total: number }).total, 0);
+    const empty = await app.inject({ method: 'GET', url: '/v1/campaigns?q=' });
+    assert.equal(empty.statusCode, 200);
+    assert.equal((empty.json() as { total: number }).total, 1);
+    const tooLong = await app.inject({ method: 'GET', url: `/v1/campaigns?q=${'a'.repeat(201)}` });
+    assert.equal(tooLong.statusCode, 400);
+    await app.close();
+  });
+
+  it('serves receipts for a donor address and validates the address', async () => {
+    setDonationsReader(new FakeReader());
+    const app = await buildApp({ env: ENV });
+    const ok = await app.inject({ method: 'GET', url: `/v1/donors/${G}/donations?limit=5` });
+    assert.equal(ok.statusCode, 200);
+    assert.equal((ok.json() as { total: number }).total, 1);
+    assert.equal((await app.inject({ method: 'GET', url: '/v1/donors/not-an-address/donations' })).statusCode, 400);
+    assert.equal((await app.inject({ method: 'GET', url: `/v1/donors/${G}/donations?limit=51` })).statusCode, 400);
+    await app.close();
+  });
 });
