@@ -1,9 +1,36 @@
 'use client';
 
 import Link from 'next/link';
-import { EmptyState, Spinner } from '@stellariq/ui';
+import { EmptyState, Skeleton } from '@stellariq/ui';
 import { formatAmount, timeAgo, type Receipt } from '@/lib/donations';
 import { truncateKey } from '@/lib/wallet';
+
+/** Ledger-shaped placeholder rows, so the table keeps its shape while data loads. */
+function LedgerSkeleton() {
+  return (
+    <>
+      <ol className="divide-y divide-border" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, i) => (
+          <li
+            key={i}
+            className="grid grid-cols-[auto_1fr_auto] items-center gap-4 px-6 py-4 sm:grid-cols-[88px_1fr_auto_96px]"
+          >
+            <Skeleton width={56} height={12} />
+            <span className="flex min-w-0 flex-col gap-2">
+              <Skeleton width={140} height={14} />
+              <Skeleton width="55%" height={12} />
+            </span>
+            <Skeleton width={72} height={18} className="justify-self-end" />
+            <Skeleton width={56} height={12} className="hidden justify-self-end sm:block" />
+          </li>
+        ))}
+      </ol>
+      <p role="status" className="sr-only">
+        Loading donations…
+      </p>
+    </>
+  );
+}
 
 /** Donations as a ledger: receipt number, donor and message, amount, time. */
 export function DonationFeed({
@@ -25,7 +52,7 @@ export function DonationFeed({
       {error ? (
         <p className="px-6 py-8 text-center text-sm text-negative">{error}</p>
       ) : !receipts ? (
-        <Spinner label="Loading donations…" />
+        <LedgerSkeleton />
       ) : receipts.length === 0 ? (
         <div className="p-6">
           <EmptyState title="No donations yet" hint="Be the first to give." />

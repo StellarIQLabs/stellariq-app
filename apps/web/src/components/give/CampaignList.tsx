@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { EmptyState, Spinner } from '@stellariq/ui';
+import { EmptyState, Skeleton } from '@stellariq/ui';
 import { fetchCampaigns, type Campaign } from '@/lib/donations';
 import { useRefreshWhileVisible } from '@/hooks/useRefreshWhileVisible';
 import { CampaignCard } from './CampaignCard';
 
+<<<<<<< HEAD
 export type CampaignSort = 'newest' | 'most-raised' | 'closest-to-goal' | 'ending-soon';
 
 export const CAMPAIGN_SORTS: { value: CampaignSort; label: string }[] = [
@@ -29,6 +30,27 @@ const COMPARATORS: Record<CampaignSort, (a: Campaign, b: Campaign) => number> = 
 export function sortCampaigns(campaigns: Campaign[], sort: CampaignSort): Campaign[] {
   const compare = COMPARATORS[sort];
   return [...campaigns].sort((a, b) => compare(a, b) || b.id - a.id);
+}
+
+/** Placeholder with the same outer shell and rough internal rhythm as CampaignCard. */
+function CampaignCardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card"
+    >
+      <div className="h-36 animate-pulse bg-surface-raised" />
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <Skeleton height={20} width="70%" />
+        <Skeleton height={14} />
+        <Skeleton height={14} width="85%" />
+        <div className="mt-auto flex flex-col gap-2.5 pt-2">
+          <Skeleton height={8} radius={999} />
+          <Skeleton height={12} width="50%" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function CampaignList() {
@@ -59,7 +81,16 @@ export function CampaignList() {
     );
   }
   if (!campaigns) {
-    return <Spinner label="Loading campaigns from Stellar…" />;
+    return (
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <span role="status" className="sr-only">
+          Loading campaigns from Stellar…
+        </span>
+        <CampaignCardSkeleton />
+        <CampaignCardSkeleton />
+        <CampaignCardSkeleton />
+      </div>
+    );
   }
   if (campaigns.length === 0) {
     return <EmptyState title="No campaigns yet" hint="Campaigns created on-chain appear here." />;
