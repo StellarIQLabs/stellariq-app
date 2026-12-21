@@ -14,6 +14,8 @@ export interface ApiEnv {
   keyStorePath: string | null;
   /** Allowed CORS origins from CORS_ORIGINS. Null means reflect every origin (unchanged default). */
   corsOrigins: string[] | null;
+  /** Trust the X-Forwarded-For header (Fastify trustProxy). Only enable behind a proxy you control. */
+  trustProxy?: boolean;
 }
 
 function numberOr(name: string, fallback: number): number {
@@ -28,6 +30,20 @@ function numberOr(name: string, fallback: number): number {
   return parsed;
 }
 
+function boolOr(name: string, fallback: boolean): boolean {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') {
+    return fallback;
+  }
+  if (raw === 'true') {
+    return true;
+  }
+  if (raw === 'false') {
+    return false;
+  }
+  throw new Error(`Invalid ${name}: expected "true" or "false", got "${raw}".`);
+}
+
 export function loadEnv(): ApiEnv {
   return {
     host: process.env['API_HOST'] ?? '0.0.0.0',
@@ -39,6 +55,7 @@ export function loadEnv(): ApiEnv {
     redisUrl: process.env['REDIS_URL'] ?? null,
     keyStorePath: process.env['KEY_STORE_PATH'] ?? null,
     corsOrigins: parseOrigins(process.env['CORS_ORIGINS']),
+    trustProxy: boolOr('TRUST_PROXY', false),
   };
 }
 

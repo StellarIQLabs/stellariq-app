@@ -32,6 +32,8 @@ export async function buildApp({ env }: BuildAppOptions): Promise<FastifyInstanc
         ? incoming
         : randomUUID();
     },
+    // Off by default: X-Forwarded-For is only trusted behind a proxy you control.
+    trustProxy: env.trustProxy ?? false,
   });
 
   // CORS_ORIGINS restricts browser origins; unset keeps the reflect-all default (#60).

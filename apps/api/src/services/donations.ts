@@ -254,8 +254,11 @@ export class SorobanDonationsReader implements DonationsReader {
     private readonly passphrase: string = TESTNET_PASSPHRASE,
     private readonly ttlMs = 10_000,
     private readonly shared: SharedCache | null = null,
+    server?: rpc.Server,
   ) {
-    this.server = new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith('http://') });
+    // The server can be injected so tests never touch the network.
+    this.server =
+      server ?? new rpc.Server(rpcUrl, { allowHttp: rpcUrl.startsWith('http://') });
     this.contract = new Contract(contractId);
   }
 

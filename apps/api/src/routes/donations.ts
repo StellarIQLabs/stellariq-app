@@ -4,7 +4,9 @@ import { z } from 'zod';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
 import {
   CAMPAIGN_SORTS,
+  DEFAULT_SOROBAN_RPC_URL,
   GIFT_SUMMARY_WINDOW,
+  TESTNET_PASSPHRASE,
   getDonationsReader,
   sortCampaigns,
   summarizeGifts,
@@ -75,6 +77,23 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
       'Could not reach the Stellar network. Retry shortly.',
     );
   };
+
+  app.get('/v1/contract', async (_request, reply) => {
+    try {
+      const reader = getDonationsReader();
+      const campaigns = await reader.listCampaigns();
+      // Tokens accepted by the contract are the distinct tokens its campaigns use.
+      const acceptedTokens = [...new Set(campaigns.map((c) => c.token))];
+      await reply.send({
+        contractId: reader.contractId,
+        networkPassphrase: process.env['STELLAR_NETWORK_PASSPHRASE'] || TESTNET_PASSPHRASE,
+        rpcUrl: process.env['SOROBAN_RPC_URL'] || DEFAULT_SOROBAN_RPC_URL,
+        acceptedTokens,
+      });
+    } catch (err: unknown) {
+      unavailable(err, reply);
+    }
+  });
 
   app.get('/v1/campaigns', async (request, reply) => {
     const parsed = listQuery.safeParse(request.query);

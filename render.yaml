@@ -22,3 +22,5 @@ services:
         value: 'CBCHKIDRFJ4KO2DGJEP75NJPYN65YVD6QOVVHC5IU7PRTHGHW75OF2KX' # StellarIQ Give donations contract (testnet)
       - key: SOROBAN_RPC_URL
         value: 'https://soroban-testnet.stellar.org'
+      - key: TRUST_PROXY
+        value: 'true' # Render terminates traffic at its proxy; rate limits key on the real client IP
