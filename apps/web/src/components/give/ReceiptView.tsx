@@ -14,6 +14,7 @@ import {
 } from '@/lib/donations';
 import { getWebEnv } from '@/lib/env';
 import { ReceiptCard } from './ReceiptCard';
+import { ShareButton } from './ShareButton';
 
 export function ReceiptView({ id }: { id: number }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
@@ -84,6 +85,16 @@ export function ReceiptView({ id }: { id: number }) {
           <Detail label="Ledger">
             <span className="font-mono">{receipt.ledger}</span>
           </Detail>
+          {receipt.txHash && (
+            <Detail label="Transaction">
+              <UiLink
+                href={explorerUrl('tx', receipt.txHash)}
+                className="break-all font-mono text-accent hover:underline"
+              >
+                {receipt.txHash}
+              </UiLink>
+            </Detail>
+          )}
           <Detail label="Contract">
             <UiLink
               href={explorerUrl('contract', contractId)}
@@ -100,6 +111,10 @@ export function ReceiptView({ id }: { id: number }) {
         >
           Back to the campaign
         </Link>
+        <ShareButton
+          path={`/receipts/${receipt.id}`}
+          title={`Donation receipt #${receipt.id}`}
+        />
       </div>
     </div>
   );

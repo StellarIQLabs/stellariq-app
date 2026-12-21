@@ -17,6 +17,7 @@ import { getWebEnv } from '@/lib/env';
 import { truncateKey } from '@/lib/wallet';
 import { DonateForm } from './DonateForm';
 import { DonationFeed } from './DonationFeed';
+import { ShareButton } from './ShareButton';
 import { ProgressBar } from '@stellariq/ui';
 
 const STATUS_TONE = { active: 'positive', ended: 'warning', closed: 'neutral' } as const;
@@ -93,6 +94,7 @@ export function CampaignDetail({ id }: { id: number }) {
           </div>
           <h1 className="text-4xl font-extrabold sm:text-5xl">{title}</h1>
           <p className="max-w-2xl text-lg leading-relaxed text-muted">{campaign.description}</p>
+          <ShareButton path={`/campaigns/${campaign.id}`} title={title} />
         </header>
 
         <section className="rounded-xl border border-border bg-surface p-6 shadow-card">

@@ -28,9 +28,16 @@ const campaign = (id: number): Campaign => ({
   status: 'active',
 });
 
+const withStatus = (id: number, title: string, status: Campaign['status']): Campaign => ({
+  ...campaign(id),
+  title,
+  status,
+});
+
 describe('CampaignList', () => {
   beforeEach(() => {
     fetchCampaigns.mockReset();
+    window.history.replaceState(null, '', '/');
   });
 
   it('shows loading while campaigns are being fetched', () => {
@@ -77,6 +84,70 @@ describe('CampaignList', () => {
 
     expect(await screen.findByText('No campaigns yet')).toBeInTheDocument();
     expect(fetchCampaigns).toHaveBeenCalledTimes(2);
+  });
+
+  it('filters by status and keeps the choice in the URL', async () => {
+    fetchCampaigns.mockResolvedValue([
+      withStatus(1, 'Well repair', 'active'),
+      withStatus(2, 'School books', 'ended'),
+      withStatus(3, 'Clinic roof', 'closed'),
+    ]);
+
+    render(<CampaignList />);
+    expect(await screen.findByRole('link', { name: /Well repair/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ended' }));
+
+    expect(screen.getByRole('link', { name: /School books/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Well repair/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Clinic roof/i })).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?status=ended');
+    expect(screen.getByRole('button', { name: 'Ended' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('filters by title search, ignoring case', async () => {
+    fetchCampaigns.mockResolvedValue([
+      withStatus(1, 'Well repair', 'active'),
+      withStatus(2, 'School books', 'active'),
+    ]);
+
+    render(<CampaignList />);
+    expect(await screen.findByRole('link', { name: /Well repair/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search campaigns by title' }), {
+      target: { value: 'SCHOOL' },
+    });
+
+    expect(screen.getByRole('link', { name: /School books/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Well repair/i })).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?q=SCHOOL');
+  });
+
+  it('shows an empty result state when nothing matches', async () => {
+    fetchCampaigns.mockResolvedValue([withStatus(1, 'Well repair', 'active')]);
+
+    render(<CampaignList />);
+    expect(await screen.findByRole('link', { name: /Well repair/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search campaigns by title' }), {
+      target: { value: 'nothing like this' },
+    });
+
+    expect(screen.getByText('No matching campaigns')).toBeInTheDocument();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('applies the status filter from the URL on load', async () => {
+    window.history.replaceState(null, '', '/?status=closed');
+    fetchCampaigns.mockResolvedValue([
+      withStatus(1, 'Well repair', 'active'),
+      withStatus(3, 'Clinic roof', 'closed'),
+    ]);
+
+    render(<CampaignList />);
+
+    expect(await screen.findByRole('link', { name: /Clinic roof/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Well repair/i })).not.toBeInTheDocument();
   });
 });
 

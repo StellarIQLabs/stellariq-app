@@ -4,21 +4,30 @@ import { useCallback, useState } from 'react';
 import { Stat } from '@stellariq/ui';
 import { fetchDonationStats, formatAmount, type DonationStats } from '@/lib/donations';
 import { useRefreshWhileVisible } from '@/hooks/useRefreshWhileVisible';
+import { useHomeApiSection } from './HomeApiStatus';
 
 export function GiveStats() {
   const [stats, setStats] = useState<DonationStats | null>(null);
   const [error, setError] = useState<string | undefined>(undefined);
+  const { attempt, report } = useHomeApiSection('stats');
 
-  const load = useCallback((signal: AbortSignal) => {
-    fetchDonationStats(signal)
-      .then((next) => {
-        setStats(next);
-        setError(undefined);
-      })
-      .catch(() => {
-        if (!signal.aborted) setError('unavailable');
-      });
-  }, []);
+  const load = useCallback(
+    (signal: AbortSignal) => {
+      void attempt;
+      setError(undefined);
+      fetchDonationStats(signal)
+        .then((next) => {
+          setStats(next);
+          report(false);
+        })
+        .catch(() => {
+          if (signal.aborted) return;
+          setError('unavailable');
+          report(true);
+        });
+    },
+    [attempt, report],
+  );
   useRefreshWhileVisible(load);
 
   const loading = !stats && !error;
