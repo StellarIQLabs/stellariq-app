@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { Campaign } from '@/lib/donations';
 import { CampaignList, sortCampaigns } from './CampaignList';
 
@@ -66,6 +66,17 @@ describe('CampaignList', () => {
     expect(screen.getByRole('link', { name: /Campaign 2/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Campaign 3/i })).toBeInTheDocument();
     expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+
+  it('retries the fetch when Try again is clicked', async () => {
+    fetchCampaigns.mockRejectedValueOnce(new Error('API unavailable')).mockResolvedValueOnce([]);
+
+    render(<CampaignList />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('No campaigns yet')).toBeInTheDocument();
+    expect(fetchCampaigns).toHaveBeenCalledTimes(2);
   });
 });
 

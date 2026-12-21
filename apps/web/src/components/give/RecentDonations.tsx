@@ -8,8 +8,10 @@ import { DonationFeed } from './DonationFeed';
 export function RecentDonations() {
   const [receipts, setReceipts] = useState<Receipt[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const load = useCallback((signal: AbortSignal) => {
+    void attempt;
     fetchRecentDonations(8, signal)
       .then((next) => {
         setReceipts(next);
@@ -18,8 +20,13 @@ export function RecentDonations() {
       .catch((err: unknown) => {
         if (!signal.aborted) setError(err instanceof Error ? err.message : 'Failed to load.');
       });
-  }, []);
+  }, [attempt]);
   useRefreshWhileVisible(load);
 
-  return <DonationFeed receipts={receipts} error={error} />;
+  const retry = () => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  };
+
+  return <DonationFeed receipts={receipts} error={error} onRetry={retry} />;
 }

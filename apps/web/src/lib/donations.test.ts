@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MAX_MEMO_BYTES,
   daysLeft,
@@ -9,7 +9,12 @@ import {
   timeAgo,
   toStroops,
   tokenSymbol,
+  CACHE_TTL_MS,
+  fetchDonationStats,
+  invalidateDonationCache,
 } from './donations';
+
+vi.mock('./env', () => ({ getWebEnv: () => ({ apiBaseUrl: 'http://api.test' }) }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -105,5 +110,76 @@ describe('donation helpers', () => {
     expect(timeAgo(ago(3 * 3_600_000), now)).toBe('3 h ago');
     expect(timeAgo(ago(86_400_000), now)).toBe('1 day ago');
     expect(timeAgo(ago(2 * 86_400_000), now)).toBe('2 days ago');
+  });
+});
+
+describe('browser response cache', () => {
+  const statsBody = { campaigns: 1, activeCampaigns: 1, donations: 2, donors: 1, totalRaised: '10' };
+
+  beforeEach(() => {
+    invalidateDonationCache();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  function mockStats() {
+    const fetchMock = vi.fn().mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => statsBody,
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('serves repeat reads from memory until the TTL expires', async () => {
+    vi.useFakeTimers();
+    const fetchMock = mockStats();
+
+    await fetchDonationStats();
+    await fetchDonationStats();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(CACHE_TTL_MS - 1);
+    await fetchDonationStats();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1);
+    await fetchDonationStats();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('shares one request between concurrent callers', async () => {
+    const fetchMock = mockStats();
+
+    const [first, second] = await Promise.all([fetchDonationStats(), fetchDonationStats()]);
+
+    expect(first).toEqual(statsBody);
+    expect(second).toEqual(statsBody);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops cached responses when the cache is invalidated', async () => {
+    const fetchMock = mockStats();
+
+    await fetchDonationStats();
+    invalidateDonationCache();
+    await fetchDonationStats();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache a failed request', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 500 })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => statsBody });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchDonationStats()).rejects.toThrow(
+      'The StellarIQ API returned 500. Retry shortly.',
+    );
+    await expect(fetchDonationStats()).resolves.toEqual(statsBody);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

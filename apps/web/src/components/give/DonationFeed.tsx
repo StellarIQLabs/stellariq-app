@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { EmptyState, Skeleton } from '@stellariq/ui';
+import { Button, EmptyState, Skeleton } from '@stellariq/ui';
 import { formatAmount, timeAgo, type Receipt } from '@/lib/donations';
 import { truncateKey } from '@/lib/wallet';
 
@@ -37,10 +37,12 @@ export function DonationFeed({
   title,
   receipts,
   error,
+  onRetry,
 }: {
   title?: string;
   receipts: Receipt[] | null;
   error?: string | null;
+  onRetry?: () => void;
 }) {
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
@@ -50,7 +52,14 @@ export function DonationFeed({
         </header>
       )}
       {error ? (
-        <p className="px-6 py-8 text-center text-sm text-negative">{error}</p>
+        <div className="flex flex-col items-center gap-4 px-6 py-8 text-center">
+          <p className="text-sm text-negative">{error}</p>
+          {onRetry && (
+            <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </div>
       ) : !receipts ? (
         <LedgerSkeleton />
       ) : receipts.length === 0 ? (

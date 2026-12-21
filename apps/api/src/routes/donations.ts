@@ -56,6 +56,7 @@ async function sendConditional(
 export async function donationRoutes(app: FastifyInstance): Promise<void> {
   const unavailable = (err: unknown, reply: Parameters<typeof sendError>[0]): void => {
     app.log.error(err, 'donations contract read failed');
+    reply.header('Retry-After', '5');
     sendError(
       reply,
       503,
