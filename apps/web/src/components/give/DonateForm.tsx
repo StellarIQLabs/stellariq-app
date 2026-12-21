@@ -9,12 +9,15 @@ import {
   MAX_MEMO_BYTES,
   buildDonateTransaction,
   explorerUrl,
+  fetchXlmBalance,
+  formatAmount,
   fundWithFriendbot,
   memoBytes,
   submitDonation,
   tokenSymbol,
   type Campaign,
   type DonateResult,
+  type XlmBalance,
 } from '@/lib/donations';
 import { StellarWallet } from '@/lib/wallet';
 import { isValidAmount, readLastAmount, writeLastAmount } from '@/lib/lastAmount';
@@ -47,11 +50,24 @@ export function DonateForm({
   const [result, setResult] = useState<DonateResult | null>(null);
   const [funding, setFunding] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [balance, setBalance] = useState<XlmBalance | null>(null);
 
   // Read the remembered amount after mount so server and client render the same first frame (#51).
   useEffect(() => {
     setAmount(readLastAmount());
   }, []);
+
+  useEffect(() => {
+    if (!publicKey) {
+      setBalance(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetchXlmBalance(publicKey, controller.signal)
+      .then(setBalance)
+      .catch(() => setBalance(null));
+    return () => controller.abort();
+  }, [publicKey]);
 
   if (campaign.status !== 'active') {
     return (
@@ -66,6 +82,11 @@ export function DonateForm({
   const bytes = memoBytes(memo);
   const memoTooLong = bytes > MAX_MEMO_BYTES;
   const busy = phase === 'building' || phase === 'signing' || phase === 'submitting';
+  // Balance is only shown for XLM campaigns, the token the balance is read in.
+  const showBalance = balance !== null && symbol === 'XLM';
+  const numericAmount = Number(amount);
+  const overBalance =
+    showBalance && Number.isFinite(numericAmount) && numericAmount > balance.spendable;
 
   // Native <dialog> traps focus while open and closes on Escape (#50).
   function openConfirm() {
@@ -156,6 +177,16 @@ export function DonateForm({
           onChange={(e) => setAmount(e.target.value)}
           className="h-12 rounded-lg border border-border bg-background px-4 font-mono text-base focus:border-accent"
         />
+        {showBalance && (
+          <span className="text-xs text-muted">
+            Available: {formatAmount(String(balance.spendable), 'XLM')} after the minimum reserve
+          </span>
+        )}
+        {overBalance && (
+          <span className="text-xs text-negative">
+            This amount is more than your available XLM.
+          </span>
+        )}
       </label>
       <Input
         label="Message (optional, public)"
