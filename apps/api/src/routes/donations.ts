@@ -2,12 +2,23 @@ import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { badRequest, notFound, sendError, zodMessage } from '../errors.js';
-import { getDonationsReader } from '../services/donations.js';
+import {
+  CAMPAIGN_SORTS,
+  GIFT_SUMMARY_WINDOW,
+  getDonationsReader,
+  sortCampaigns,
+  summarizeGifts,
+} from '../services/donations.js';
 
 const idParams = z.object({ id: z.coerce.number().int().positive() });
+const MAX_PAGE_LIMIT = 100;
+const DEFAULT_PAGE_LIMIT = 20;
 const listQuery = z.object({
   status: z.enum(['active', 'closed', 'ended']).optional(),
   q: z.string().max(200).optional(),
+  sort: z.enum(CAMPAIGN_SORTS).default('newest'),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE_LIMIT).default(DEFAULT_PAGE_LIMIT),
 });
 const donorParams = z.object({
   address: z.string().regex(/^G[A-Z2-7]{55}$/, 'Expected a Stellar G address.'),
@@ -72,20 +83,27 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
       return;
     }
     try {
+      const { status, q, sort, page, limit } = parsed.data;
       const reader = getDonationsReader();
       const all = await reader.listCampaigns();
-      const byStatus = parsed.data.status
-        ? all.filter((c) => c.status === parsed.data.status)
-        : all;
+      const byStatus = status ? all.filter((c) => c.status === status) : all;
       // Case-insensitive substring match on title and description. An empty q means no filter.
-      const term = parsed.data.q?.trim().toLowerCase() ?? '';
-      const data = term
+      const term = q?.trim().toLowerCase() ?? '';
+      const matching = term
         ? byStatus.filter(
             (c) =>
               c.title.toLowerCase().includes(term) || c.description.toLowerCase().includes(term),
           )
         : byStatus;
-      await reply.send({ data, total: data.length, contractId: reader.contractId });
+      const sorted = sortCampaigns(matching, sort);
+      const start = (page - 1) * limit;
+      await reply.send({
+        data: sorted.slice(start, start + limit),
+        page,
+        limit,
+        total: matching.length,
+        contractId: reader.contractId,
+      });
     } catch (err: unknown) {
       unavailable(err, reply);
     }
@@ -104,6 +122,29 @@ export async function donationRoutes(app: FastifyInstance): Promise<void> {
         return;
       }
       await reply.send(campaign);
+    } catch (err: unknown) {
+      unavailable(err, reply);
+    }
+  });
+
+  app.get('/v1/campaigns/:id/stats', async (request, reply) => {
+    const parsed = idParams.safeParse(request.params);
+    if (!parsed.success) {
+      badRequest(reply, zodMessage(parsed.error));
+      return;
+    }
+    try {
+      const reader = getDonationsReader();
+      const campaign = await reader.getCampaign(parsed.data.id);
+      if (!campaign) {
+        notFound(reply, `Unknown campaign ${parsed.data.id}.`);
+        return;
+      }
+      const receipts = await reader.recentReceipts(GIFT_SUMMARY_WINDOW, campaign.id);
+      await reply.send({
+        campaignId: campaign.id,
+        ...summarizeGifts(receipts, GIFT_SUMMARY_WINDOW),
+      });
     } catch (err: unknown) {
       unavailable(err, reply);
     }

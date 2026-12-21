@@ -53,10 +53,32 @@ export function buildOpenApiDocument(): Record<string, unknown> {
               in: 'query',
               schema: { type: 'string', enum: ['active', 'ended', 'closed'] },
             },
+            {
+              name: 'sort',
+              in: 'query',
+              description:
+                'newest (default, highest id first), raised (largest first), progress (highest percentage first) or deadline (soonest first)',
+              schema: {
+                type: 'string',
+                enum: ['newest', 'raised', 'progress', 'deadline'],
+                default: 'newest',
+              },
+            },
+            {
+              name: 'page',
+              in: 'query',
+              schema: { type: 'integer', minimum: 1, default: 1 },
+            },
+            {
+              name: 'limit',
+              in: 'query',
+              schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
+            },
           ],
           responses: {
             '200': {
-              description: 'Campaigns read from the donations contract',
+              description:
+                'One page of campaigns read from the donations contract: { data, page, limit, total, contractId }. total counts campaigns matching status before paging.',
               content: { 'application/json': { schema: { type: 'object' } } },
             },
             ...errorResponses(),
@@ -79,6 +101,30 @@ export function buildOpenApiDocument(): Record<string, unknown> {
           responses: {
             '200': {
               description: 'Campaign',
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+            ...errorResponses(),
+          },
+        },
+      },
+      '/v1/campaigns/{id}/stats': {
+        get: {
+          tags: ['donations'],
+          summary: 'Gift summary for one campaign',
+          description:
+            'Donation count, total, average and largest gift, computed from the most recent receipts only (scope: latest_receipts).',
+          parameters: [
+            {
+              name: 'id',
+              in: 'path',
+              required: true,
+              schema: { type: 'integer', minimum: 1 },
+              example: 1,
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Gift summary covering the latest receipts',
               content: { 'application/json': { schema: { type: 'object' } } },
             },
             ...errorResponses(),
