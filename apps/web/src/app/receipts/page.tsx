@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 
-// Campaigns are listed on the home page; keep breadcrumb links working.
+// Donations are listed on the home page; keep breadcrumb links working.
 export default function Page() {
-  redirect('/');
+  redirect('/#donations'); // #28: scroll to donations section
 }
