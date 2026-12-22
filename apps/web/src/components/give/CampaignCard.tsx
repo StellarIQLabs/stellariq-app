@@ -27,7 +27,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       href={`/campaigns/${campaign.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-text/20 hover:shadow-glow"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-text/20 hover:shadow-glow [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-accent @media(prefers-reduced-motion:reduce) {&:hover:-translate-y-0}"
     >
       <div className={`relative flex h-36 flex-col justify-between bg-gradient-to-br p-5 ${cover}`}>
         <div className="flex items-center justify-between">

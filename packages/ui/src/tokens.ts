@@ -11,7 +11,7 @@ export const colors = {
   surfaceRaised: '#e9eeeb',
   border: '#d8dfdb',
   text: '#0f1b24',
-  textMuted: '#5a6872',
+  textMuted: '#4a5560', // #32: WCAG AA 4.5:1 contrast on both #f3f5f3 and #ffffff
   accent: '#0e7c66',
   accentSoft: 'rgba(14, 124, 102, 0.1)',
   cyan: '#2a8fa3',
