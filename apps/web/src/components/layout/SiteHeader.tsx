@@ -15,6 +15,14 @@ export const NAV_ITEMS = [
 export function SiteHeader() {
   const { stellarNetwork } = getWebEnv();
   const [open, setOpen] = useState(false);
+
+  const handleEscape = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+      (e.currentTarget as HTMLElement).closest('button')?.focus();
+    }
+  };
+
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-5">
@@ -37,7 +45,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-muted transition-colors hover:text-text"
+              className="text-sm font-medium text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               {item.label}
             </Link>
@@ -70,6 +78,7 @@ export function SiteHeader() {
           id="mobile-nav"
           aria-label="Primary"
           className="border-t border-border bg-background px-5 py-3 md:hidden"
+          onKeyDown={handleEscape}
         >
           {NAV_ITEMS.map((item) => (
             <Link
