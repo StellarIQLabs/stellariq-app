@@ -48,7 +48,7 @@ function loadKit(): Promise<Kit> {
         new lobstr.LobstrModule(),
       ],
       network: types.Networks.TESTNET,
-      theme: types.SwkAppDarkTheme,
+      theme: types.SwkAppLightTheme, // #27: use light theme for light site
       authModal: { showInstallLabel: true },
       ...(selectedWalletId ? { selectedWalletId } : {}),
     });
