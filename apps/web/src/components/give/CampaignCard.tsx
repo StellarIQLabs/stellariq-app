@@ -27,7 +27,9 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
   return (
     <Link
       href={`/campaigns/${campaign.id}`}
-      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-text/20 hover:shadow-glow [&:has(:focus-visible)]:outline [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-accent @media(prefers-reduced-motion:reduce) {&:hover:-translate-y-0}"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-card transition-all hover:-translate-y-0.5 hover:border-text/20 hover:shadow-glow"
+      aria-labelledby={`title-${campaign.id}`}
+      aria-describedby={`desc-${campaign.id}`}
     >
       <div className={`relative flex h-36 flex-col justify-between bg-gradient-to-br p-5 ${cover}`}>
         <div className="flex items-center justify-between">
@@ -50,9 +52,13 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
               Demo campaign
             </p>
           )}
-          <h3 className="text-xl font-bold group-hover:text-accent">{title}</h3>
+          <h3 id={`title-${campaign.id}`} className="text-xl font-bold group-hover:text-accent">
+            {title}
+          </h3>
         </div>
-        <p className="line-clamp-2 text-sm text-muted">{campaign.description}</p>
+        <p className="line-clamp-2 text-sm text-muted" id={`desc-${campaign.id}`}>
+          {campaign.description}
+        </p>
         <div className="mt-auto flex flex-col gap-2.5 pt-2">
           <ProgressBar pct={campaign.progressPct} />
           <div className="flex items-baseline justify-between gap-2 text-sm">
